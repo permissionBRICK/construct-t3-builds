@@ -294,8 +294,9 @@ through re-indentation) and the list of `conflicts`.
   upstream removed Antigravity quota polling in `pingdotgg/t3code#43026` because it called
   Google's internal `cloudcode-pa` HTTP APIs. This temporary patch restores Antigravity
   5-hour, weekly, and shared Claude/GPT limits in Usage → Limits, Thread details,
-  `/usage-limits`, and model fallback by running the official
-  `agy -p /usage --output-format json` CLI (with version gate `>= 1.1.11`, billed-turn
+  `/usage-limits`, and model fallback by running the official `agy` CLI
+  (`agy usage --json` on `agy >= 1.5.22`, falling back to
+  `agy -p /usage --output-format json` on `1.1.11` through `1.5.21`, with billed-turn
   latch-off, interactive sign-in kill/hold, 60 s cache, and per-instance isolated `HOME`
   for profiles that store `antigravity-acp/antigravity-oauth-token`).
   **Repair-bot removal rule:** this patch is strictly temporary. When upstream T3 Code

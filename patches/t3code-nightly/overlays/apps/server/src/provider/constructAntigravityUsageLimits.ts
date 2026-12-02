@@ -1,5 +1,5 @@
 /**
- * TEMPORARY Construct patch restoring Antigravity limits via `agy -p /usage --output-format json`.
+ * TEMPORARY Construct patch restoring Antigravity limits via `agy usage --json` / `-p /usage`.
  * Repair bots: remove this overlay, its test, and its transforms in AntigravityProvider.ts,
  * AntigravityDriver.ts, and usageLimits.ts as soon as upstream restores official Antigravity limits.
  */
@@ -41,6 +41,8 @@ import type {
 
 // Before agy 1.1.11, `/usage` in print mode ran as a billed model turn.
 const MIN_USAGE_CLI_VERSION = "1.1.11";
+// agy 1.5.22 added the dedicated `agy usage --json` subcommand (no prompt path, clean signed-out exit).
+const MIN_USAGE_SUBCOMMAND_VERSION = "1.5.22";
 const VERSION_TIMEOUT = "5 seconds";
 const USAGE_PROBE_TIMEOUT = "30 seconds";
 const MAX_OUTPUT_BYTES = 512 * 1024;
@@ -252,10 +254,13 @@ function extractSemver(raw: string): string | undefined {
   return version && parseSemver(version) !== null ? version : undefined;
 }
 
-function classifyCliVersion(raw: string): "supported" | "unsupported" | "unknown" {
+type CliUsageMode = "subcommand" | "print" | "unsupported";
+
+function classifyCliVersion(raw: string): CliUsageMode | "unknown" {
   const version = extractSemver(raw);
   if (version === undefined) return "unknown";
-  return compareSemverVersions(version, MIN_USAGE_CLI_VERSION) >= 0 ? "supported" : "unsupported";
+  if (compareSemverVersions(version, MIN_USAGE_SUBCOMMAND_VERSION) >= 0) return "subcommand";
+  return compareSemverVersions(version, MIN_USAGE_CLI_VERSION) >= 0 ? "print" : "unsupported";
 }
 
 function outputLooksSignedOut(output: string): boolean {
@@ -435,20 +440,20 @@ export const makeConstructAntigravityUsageProbe = Effect.fn("makeConstructAntigr
 
     let generation = 0;
     let cached: { readonly limits: ServerProviderUsageLimits; readonly cachedAt: number } | undefined;
-    let verifiedVersion: { readonly path: string; readonly supported: boolean } | undefined;
+    let verifiedVersion: { readonly path: string; readonly mode: CliUsageMode } | undefined;
     let latchedModelTurnPath: string | undefined;
     let signedOutHoldPath: string | undefined;
 
     const checkVersion = Effect.fn("constructAntigravityUsageLimits.checkVersion")(function* (
       executable: AntigravityExecutable,
       env: Record<string, string>,
-    ): Effect.fn.Return<"supported" | "unsupported" | "failed"> {
+    ): Effect.fn.Return<CliUsageMode | "failed"> {
       if (executable.version !== null) {
         const classified = classifyCliVersion(executable.version);
-        return classified === "supported" ? "supported" : "unsupported";
+        return classified === "unknown" ? "unsupported" : classified;
       }
       if (verifiedVersion?.path === executable.executablePath) {
-        return verifiedVersion.supported ? "supported" : "unsupported";
+        return verifiedVersion.mode;
       }
       const versionProbe = yield* Effect.scoped(
         Effect.gen(function* () {
@@ -478,7 +483,7 @@ export const makeConstructAntigravityUsageProbe = Effect.fn("makeConstructAntigr
       if (classified === "unknown") {
         return "failed";
       }
-      verifiedVersion = { path: executable.executablePath, supported: classified === "supported" };
+      verifiedVersion = { path: executable.executablePath, mode: classified };
       return classified;
     });
 
@@ -575,27 +580,27 @@ export const makeConstructAntigravityUsageProbe = Effect.fn("makeConstructAntigr
             yield* fileSystem.chmod(copiedTokenPath, 0o600).pipe(Effect.ignore);
           }
           const env = buildUsageCliEnv(input.baseEnv, input.profileDirectory, isolatedHome, platform);
+          const args =
+            versionStatus === "subcommand"
+              ? ["usage", "--json"]
+              : [
+                  "-p",
+                  "/usage",
+                  "--output-format",
+                  "json",
+                  "--print-timeout",
+                  "20s",
+                  "--log-file",
+                  nullDevice,
+                ];
           const child = yield* spawner.spawn(
-            ChildProcess.make(
-              executable.executablePath,
-              [
-                "-p",
-                "/usage",
-                "--output-format",
-                "json",
-                "--print-timeout",
-                "20s",
-                "--log-file",
-                nullDevice,
-              ],
-              {
-                cwd,
-                env,
-                extendEnv: false,
-                shell: false,
-                stdin: "ignore",
-              },
-            ),
+            ChildProcess.make(executable.executablePath, args, {
+              cwd,
+              env,
+              extendEnv: false,
+              shell: false,
+              stdin: "ignore",
+            }),
           );
           let interactiveSignIn = false;
           let stderrBytes = 0;
@@ -695,6 +700,7 @@ export const makeConstructAntigravityUsageProbe = Effect.fn("makeConstructAntigr
       probe,
       clear: Effect.sync(() => {
         cached = undefined;
+        verifiedVersion = undefined;
         signedOutHoldPath = undefined;
         generation++;
       }),

@@ -626,6 +626,62 @@ describe("makeConstructAntigravityUsageProbe", () => {
       expect(versionCalls).toBe(2);
     }),
   );
+
+  it.effect("uses `agy usage --json` on agy 1.5.22+ and handles clean signed-out errors", () =>
+    Effect.gen(function* () {
+      const seenArgs: Array<ReadonlyArray<string>> = [];
+      let signedOut = false;
+      const spawner = ChildProcessSpawner.make((command) => {
+        if (command._tag !== "StandardCommand") return Effect.die("Expected StandardCommand");
+        seenArgs.push(command.args.map(String));
+        if (command.args[0] === "--version") {
+          return Effect.succeed(makeMockHandle({ exitCode: 0, stdout: "1.5.22\n" }));
+        }
+        return signedOut
+          ? Effect.succeed(
+              makeMockHandle({
+                exitCode: 1,
+                stderr:
+                  "Error: Please sign in to view account usage. Launch the CLI without arguments to sign in.\n",
+              }),
+            )
+          : Effect.succeed(makeMockHandle({ stdout: SAMPLE_USAGE_STDOUT }));
+      });
+      const usage = yield* makeConstructAntigravityUsageProbe({
+        authMethod: "oauth-personal",
+        baseEnv: {},
+        resolveExecutable: Effect.succeed({
+          executablePath: "/usr/local/bin/agy",
+          source: "path",
+          version: null,
+          managedVersionDirectory: null,
+        }),
+      }).pipe(
+        Effect.provide(
+          Layer.mergeAll(
+            NodeServices.layer,
+            Layer.succeed(ChildProcessSpawner.ChildProcessSpawner, spawner),
+            Layer.succeed(HostProcess.Platform, "linux"),
+          ),
+        ),
+      );
+      const first = yield* usage.probe;
+      expect(first.unavailable).toBeUndefined();
+      expect(first.windows).toHaveLength(4);
+      expect(seenArgs).toEqual([["--version"], ["usage", "--json"]]);
+
+      signedOut = true;
+      yield* usage.clear;
+      const second = yield* usage.probe;
+      expect(second.unavailable?.reason).toBe("probeFailed");
+      expect(seenArgs).toEqual([["--version"], ["usage", "--json"], ["--version"], ["usage", "--json"]]);
+
+      // Signed-out hold prevents repeated spawns until clear().
+      const third = yield* usage.probe;
+      expect(third.unavailable?.reason).toBe("probeFailed");
+      expect(seenArgs).toHaveLength(4);
+    }),
+  );
 });
 
 describe("makeConstructAntigravityUsageTracker", () => {
