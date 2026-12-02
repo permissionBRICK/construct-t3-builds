@@ -1408,7 +1408,7 @@
     {
       "path": "apps/server/src/provider/Drivers/AntigravityDriver.ts",
       "before": "const provider = yield* makeAntigravityProvider(settings, {",
-      "insert": "    const constructUsage = yield* makeConstructAntigravityUsageProbe({\n      authMethod: auth.authMethod,\n      baseEnv: processEnvironment,\n      profileDirectory,\n      resolveExecutable: installation.resolve(settings.binaryPath, processEnvironment),\n    }).pipe(\n      Effect.provideService(FileSystem.FileSystem, fileSystem),\n      Effect.provideService(Path.Path, path),\n      Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),\n    );\n"
+      "insert": "    const constructUsage = yield* makeConstructAntigravityUsageProbe({\n      authMethod: auth.authMethod,\n      baseEnv: processEnvironment,\n      profileDirectory,\n      resolveExecutable: installation.resolve(settings.binaryPath, processEnvironment),\n    }).pipe(\n      Effect.provideService(Digest.Digest, digest),\n      Effect.provideService(FileSystem.FileSystem, fileSystem),\n      Effect.provideService(Path.Path, path),\n      Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),\n    );\n"
     },
     {
       "path": "apps/server/src/provider/Drivers/AntigravityDriver.ts",
