@@ -5,6 +5,7 @@ import {
   type ConstructInstanceInfo,
   type ConstructUpdateInfo,
 } from "@t3tools/contracts";
+import * as Cause from "effect/Cause";
 import { AsyncResult } from "effect/reactivity";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -15,6 +16,8 @@ const CURRENT = { authenticated: true, permissions: ["orchestration:operate", "f
 
 const state = vi.hoisted(() => ({
   session: { _tag: "Success", waiting: false, value: {} as unknown },
+  // T3's connection supervisor state of every environment (environmentCatalog.stateAtom).
+  connection: null as unknown,
   environments: [] as unknown[],
   info: null as unknown,
   store: new Set<string>(),
@@ -32,7 +35,13 @@ const state = vi.hoisted(() => ({
     recordConstructInstanceT3Link: vi.fn(async () => true),
   },
 }));
-vi.mock("@effect/atom-react", () => ({ useAtomValue: () => state.session }));
+vi.mock("@effect/atom-react", () => ({
+  useAtomValue: (atom: unknown) =>
+    typeof atom === "object" && atom !== null && "connectionOf" in atom ? state.connection : state.session,
+}));
+vi.mock("~/connection/catalog", () => ({
+  environmentCatalog: { stateAtom: (environmentId: string) => ({ connectionOf: environmentId }) },
+}));
 vi.mock("../state/session", () => ({ environmentSession: { sessionStateAtom: () => null } }));
 const ENVIRONMENT_IDS = vi.hoisted(() => ({ atom: "environmentIds" }));
 vi.mock("../state/presentation", () => ({
@@ -65,7 +74,7 @@ vi.mock("./ui/toast", () => ({
   toastManager: { add: state.add, close: state.close },
   stackedThreadToast: (toast: unknown) => toast,
 }));
-import { ConstructAutoLink } from "./ConstructAutoLink";
+import { ConstructAutoLink, resetConstructAuthRelink } from "./ConstructAutoLink";
 import { pairedEntry, withLearnedLanRoute } from "./constructInstances.test-fixtures";
 import { startPermissionUpdateNotices } from "./PermissionUpdateNotice";
 
@@ -141,7 +150,9 @@ let stopNotices: (() => void) | undefined;
 beforeEach(() => {
   vi.clearAllMocks();
   state.store.clear();
+  resetConstructAuthRelink();
   state.session = { _tag: "Success", waiting: false, value: LEGACY };
+  state.connection = CONNECTED;
   state.environments = [environment("env-haus", "https://standpc.example.net:2301/")];
   state.info = info([HAUS]);
   state.connectPairing.mockImplementation(async () => AsyncResult.success("env-haus"));
@@ -180,6 +191,31 @@ async function render() {
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
+}
+
+const CONNECTED = AsyncResult.success({ phase: "connected", lastFailure: null });
+// What T3 shows as "Cause: authentication · The environment credential is invalid."
+const REFUSED = AsyncResult.success({
+  phase: "blocked",
+  lastFailure: { _tag: "ConnectionBlockedError", reason: "authentication", detail: "The environment credential is invalid." },
+});
+
+// A VM of this PC whose server refused the saved credential.
+const LAB: ConstructInstanceInfo = {
+  ...HAUS,
+  name: "lab-vm",
+  vmHost: "lab-vm.example.test",
+  publicHost: null,
+  hostAlias: "lab-vm",
+  t3Port: 5178,
+  t3BaseUrl: "https://lab-vm.example.test:5178",
+};
+function refusedLab() {
+  state.session = { _tag: "Success", waiting: false, value: CURRENT };
+  state.connection = REFUSED;
+  state.environments = [environment("env-lab", "https://lab-vm.example.test:5178/")];
+  state.info = info([LAB]);
+  state.connectPairing.mockImplementation(async () => AsyncResult.success("env-lab"));
 }
 
 const titles = () => state.add.mock.calls.map(([toast]) => toast.title);
@@ -256,5 +292,59 @@ it("does nothing for a session with the current permissions", async () => {
   state.session = { _tag: "Success", waiting: false, value: CURRENT };
   await render();
   expect(state.bridge.linkConstructInstance).not.toHaveBeenCalled();
+  expect(state.add).not.toHaveBeenCalled();
+});
+
+it("pairs a Construct VM again once when its server refuses the saved credential", async () => {
+  refusedLab();
+  await render();
+  await act(async () => root!.render(<ConstructAutoLink />));
+  expect(state.bridge.linkConstructInstance).toHaveBeenCalledTimes(1);
+  expect(state.bridge.linkConstructInstance).toHaveBeenCalledWith("lab-vm");
+  expect(state.connectPairing).toHaveBeenCalledTimes(1);
+  expect(state.connectPairing).toHaveBeenCalledWith({
+    host: "https://lab-vm.example.test:5178/",
+    pairingCode: "NEWTOKEN",
+    expectedEnvironmentId: "env-lab",
+  });
+  expect(titles()).toEqual(["Re-linked lab-vm"]);
+});
+
+it("does not loop when the credential re-link itself fails", async () => {
+  refusedLab();
+  state.connectPairing.mockImplementation(async () => AsyncResult.failure(Cause.fail(new Error("Pairing refused."))));
+  await render();
+  for (let i = 0; i < 3; i++) {
+    state.environments = [...state.environments];
+    await act(async () => root!.render(<ConstructAutoLink />));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  }
+  expect(state.bridge.linkConstructInstance).toHaveBeenCalledTimes(1);
+  expect(titles()).toEqual(["Could not re-link lab-vm"]);
+});
+
+it("tries again after the environment connected and was refused once more", async () => {
+  refusedLab();
+  await render();
+  expect(state.bridge.linkConstructInstance).toHaveBeenCalledTimes(1);
+  state.connection = CONNECTED;
+  await act(async () => root!.render(<ConstructAutoLink />));
+  state.connection = REFUSED;
+  await act(async () => root!.render(<ConstructAutoLink />));
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(state.bridge.linkConstructInstance).toHaveBeenCalledTimes(2);
+});
+
+it("leaves a refused credential of a server this PC does not manage alone", async () => {
+  refusedLab();
+  state.environments = [environment("env-other", "https://elsewhere.example.com/")];
+  state.info = info([]);
+  await render();
+  expect(state.bridge.linkConstructInstance).not.toHaveBeenCalled();
+  expect(state.connectPairing).not.toHaveBeenCalled();
   expect(state.add).not.toHaveBeenCalled();
 });

@@ -516,13 +516,27 @@ export async function watchConstructAgent(
       }, { once: true });
     });
   let since: number | null = null;
+  // The agent last followed: its port, version and token (it writes a new token at every
+  // start). Another one, or the same one back after it was gone, is a new process: its
+  // event ids start over, and what changed while it restarted (its own update, typically)
+  // came with no event, so the control reads its state again at once.
+  let followed: string | null = null;
+  let lost = false;
   while (!signal.aborted) {
     const agent = await findConstructAgent(options);
     if (agent === null || !agent.has("events")) {
       since = null;
+      lost = followed !== null;
       await pause(30_000);
       continue;
     }
+    const identity = `${agent.port}\n${agent.version}\n${agent.tokenForStream()}`;
+    if (followed !== null && (lost || identity !== followed)) {
+      since = null;
+      changed();
+    }
+    followed = identity;
+    lost = false;
     since = await followConstructAgentEvents(agent, since, (type) => {
       if (isConstructAgentUpdateEvent(type)) changed();
     }, signal);

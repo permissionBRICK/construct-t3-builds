@@ -1,8 +1,14 @@
 import { useAtomValue } from "@effect/atom-react";
-import { sessionHasLegacyPermissions, type EnvironmentId } from "@t3tools/contracts";
+import {
+  sessionHasLegacyPermissions,
+  type ConstructInstanceInfo,
+  type EnvironmentId,
+} from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
+import { AsyncResult } from "effect/reactivity";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { environmentCatalog } from "~/connection/catalog";
 import { connectPairing as connectPairingAtom } from "~/connection/onboarding";
 import { isElectron } from "../env";
 import { setLocalStorageItem } from "../hooks/useLocalStorage";
@@ -13,9 +19,12 @@ import { useAtomCommand } from "../state/use-atom-command";
 import {
   CONSTRUCT_LINKED_TARGET_KIND,
   constructCanPairVms,
+  constructConnectionAuthFailed,
   constructEnvironmentConnected,
+  constructLinkMarkerKey,
   constructLinkedRemotes,
   constructRelinkCandidates,
+  planConstructAuthRelink,
   planConstructAutoLink,
   planConstructRelink,
 } from "./constructInstances.logic";
@@ -23,6 +32,7 @@ import {
   constructPairedRouteUrl,
   linkConstructInstance,
   relinkConstructInstance,
+  type ConstructLinkOutcome,
 } from "./constructInstances.link";
 import { setConstructLinkedRemotes } from "./constructUpdate";
 import { getConstructUpdateInfo } from "./constructUpdate.logic";
@@ -45,9 +55,64 @@ import { stackedThreadToast, toastManager } from "./ui/toast";
  * set (the VM's T3 was upgraded under the old link) is paired again the same way, once
  * per app session (planConstructRelink). Construct handles those, so upstream's
  * "Permissions have changed … pair again" notice is dismissed for them.
+ *
+ * A linked remote of an instance whose server refused the saved credential (T3 blocks the
+ * connection with cause `authentication`, "The environment credential is invalid.") is
+ * paired again the same way, once per environment until it connects again or its
+ * instance's link marker changes (planConstructAuthRelink), so a re-link that fails is
+ * not repeated in a loop. The Providers row's Re-link does the same by hand.
  */
 export function ConstructAutoLink() {
   return isElectron ? <ConstructAutoLinkContent /> : null;
+}
+
+/** Credential re-links tried in this app session: environment id → the instance's link
+ *  marker (constructLinkMarkerKey) at the time. The Providers row's Re-link records its
+ *  attempts here too (relinkConstructCredential), so the automatic one does not run beside
+ *  it, and a manual attempt that succeeds re-arms the automatic one once it connects. */
+const authRelinkAttempted = new Map<string, string>();
+
+/** Forget a credential re-link attempt: the environment connected again (or, in tests, all). */
+export function resetConstructAuthRelink(environmentId?: string): void {
+  if (environmentId === undefined) authRelinkAttempted.clear();
+  else authRelinkAttempted.delete(environmentId);
+}
+
+/**
+ * Pair a remote whose server refused its credential again (relinkConstructInstance), and
+ * record the attempt against the instance's current link marker. The marker a successful
+ * re-link writes is not a newer pairing from elsewhere, so it is recorded as well: should
+ * the server still refuse the credential, the attempt stays spent (unless the environment
+ * connected in the meantime, which cleared it). An interrupted attempt is forgotten.
+ */
+export async function relinkConstructCredential(input: {
+  readonly bridge: Parameters<typeof relinkConstructInstance>[0]["bridge"];
+  readonly instance: ConstructInstanceInfo;
+  readonly environmentId: EnvironmentId;
+  readonly baseUrl: string;
+  readonly connectPairing: Parameters<typeof relinkConstructInstance>[0]["connectPairing"];
+}): Promise<ConstructLinkOutcome> {
+  const key = String(input.environmentId);
+  authRelinkAttempted.set(key, constructLinkMarkerKey(input.instance));
+  const at = new Date().toISOString();
+  const outcome = await relinkConstructInstance({
+    bridge: input.bridge,
+    name: input.instance.name,
+    environmentId: input.environmentId,
+    baseUrl: input.baseUrl,
+    connectPairing: input.connectPairing,
+    now: () => at,
+  });
+  if (outcome.ok && authRelinkAttempted.has(key)) {
+    authRelinkAttempted.set(
+      key,
+      constructLinkMarkerKey({
+        t3Link: { status: "linked", at, environmentId: outcome.environmentId, baseUrl: null, error: null },
+      }),
+    );
+  }
+  if (!outcome.ok && outcome.interrupted) authRelinkAttempted.delete(key);
+  return outcome;
 }
 
 function ConstructAutoLinkContent() {
@@ -57,12 +122,25 @@ function ConstructAutoLinkContent() {
   const connectPairing = useAtomCommand(connectPairingAtom, { reportFailure: false });
   const attemptedRef = useRef(new Set<string>());
   const relinkAttemptedRef = useRef(new Set<string>());
+  // Instances a re-link of either kind is running for.
+  const relinkRunningRef = useRef(new Set<string>());
   const [legacy, setLegacy] = useState<ReadonlySet<string>>(() => new Set());
+  const [authFailed, setAuthFailed] = useState<ReadonlySet<string>>(() => new Set());
   const reportLegacy = useCallback((environmentId: string, isLegacy: boolean) => {
     setLegacy((current) => {
       if (current.has(environmentId) === isLegacy) return current;
       const next = new Set(current);
       if (isLegacy) next.add(environmentId);
+      else next.delete(environmentId);
+      return next;
+    });
+  }, []);
+  const reportConnection = useCallback((environmentId: string, failed: boolean, connected: boolean) => {
+    if (connected) resetConstructAuthRelink(environmentId);
+    setAuthFailed((current) => {
+      if (current.has(environmentId) === failed) return current;
+      const next = new Set(current);
+      if (failed) next.add(environmentId);
       else next.delete(environmentId);
       return next;
     });
@@ -155,12 +233,13 @@ function ConstructAutoLinkContent() {
       info,
       remotes: pairedRemotes,
       legacy,
-      inFlight: relinkAttemptedRef.current,
+      inFlight: new Set([...relinkAttemptedRef.current, ...relinkRunningRef.current]),
     });
     for (const plan of plans) {
       const environmentId = managedEnvironmentIds.find((id) => String(id) === plan.environmentId);
       if (environmentId === undefined) continue;
       relinkAttemptedRef.current.add(plan.name);
+      relinkRunningRef.current.add(plan.name);
       void relinkConstructInstance({
         bridge,
         name: plan.name,
@@ -168,6 +247,7 @@ function ConstructAutoLinkContent() {
         baseUrl: plan.baseUrl,
         connectPairing,
       }).then((outcome) => {
+        relinkRunningRef.current.delete(plan.name);
         if (outcome.ok) {
           toastManager.add(
             stackedThreadToast({
@@ -193,18 +273,66 @@ function ConstructAutoLinkContent() {
     }
   }, [connectPairing, info, legacy, managedEnvironmentIds, pairedRemotes]);
 
+  useEffect(() => {
+    const bridge = window.desktopBridge;
+    if (!bridge || info === null) return;
+    if (typeof bridge.linkConstructInstance !== "function") return;
+    const plans = planConstructAuthRelink({
+      info,
+      remotes: pairedRemotes,
+      authFailed,
+      attempted: authRelinkAttempted,
+      inFlight: relinkRunningRef.current,
+    });
+    for (const plan of plans) {
+      const environmentId = managedEnvironmentIds.find((id) => String(id) === plan.environmentId);
+      const instance = info.instances.find((entry) => entry.name === plan.name);
+      if (environmentId === undefined || instance === undefined) continue;
+      relinkRunningRef.current.add(plan.name);
+      void relinkConstructCredential({
+        bridge,
+        instance,
+        environmentId,
+        baseUrl: plan.baseUrl,
+        connectPairing,
+      }).then((outcome) => {
+        relinkRunningRef.current.delete(plan.name);
+        if (outcome.ok) {
+          toastManager.add(
+            stackedThreadToast({
+              type: "success",
+              title: `Re-linked ${plan.name}`,
+              description: `The Construct VM "${plan.name}" refused this app's saved credential, so this app paired with it again.`,
+            }),
+          );
+          return;
+        }
+        if (outcome.interrupted) return;
+        toastManager.add(
+          stackedThreadToast({
+            type: "error",
+            title: `Could not re-link ${plan.name}`,
+            description: `${outcome.error} Retry with Re-link in Settings → Providers → Construct.`,
+          }),
+        );
+      });
+    }
+  }, [authFailed, connectPairing, info, managedEnvironmentIds, pairedRemotes]);
+
   return managedEnvironmentIds.map((environmentId) => (
     <ConstructLegacySessionProbe
       key={environmentId}
       environmentId={environmentId}
       onReport={reportLegacy}
+      onConnection={reportConnection}
     />
   ));
 }
 
 /**
  * Reports whether one Construct-managed remote's session still has T3's old permission
- * set — the same test upstream's PermissionUpdateNotice makes. That notice subscribes to
+ * set — the same test upstream's PermissionUpdateNotice makes — and whether its server
+ * refused the saved credential (constructConnectionAuthFailed) or it is connected. That notice subscribes to
  * the session atoms outside React and asks as soon as a session settles, so the
  * dismissal (upstream's own key) is written as soon as the remote mounts here, ahead of
  * its session: the notice does not ask the user to pair a Construct VM by hand.
@@ -212,11 +340,19 @@ function ConstructAutoLinkContent() {
 function ConstructLegacySessionProbe({
   environmentId,
   onReport,
+  onConnection,
 }: {
   environmentId: EnvironmentId;
   onReport: (environmentId: string, legacy: boolean) => void;
+  onConnection: (environmentId: string, authFailed: boolean, connected: boolean) => void;
 }) {
   const session = useAtomValue(environmentSession.sessionStateAtom(environmentId));
+  const connection = AsyncResult.getOrElse(
+    useAtomValue(environmentCatalog.stateAtom(environmentId)),
+    () => null,
+  );
+  const authFailed = constructConnectionAuthFailed(connection);
+  const connected = connection?.phase === "connected";
   const legacy =
     session._tag === "Success" && !session.waiting && sessionHasLegacyPermissions(session.value);
   useLayoutEffect(() => {
@@ -229,5 +365,8 @@ function ConstructLegacySessionProbe({
   useLayoutEffect(() => {
     onReport(String(environmentId), legacy);
   }, [environmentId, legacy, onReport]);
+  useLayoutEffect(() => {
+    onConnection(String(environmentId), authFailed, connected);
+  }, [environmentId, authFailed, connected, onConnection]);
   return null;
 }

@@ -43,6 +43,7 @@
     "apps/web/src/components/omniloop/omniloopWorkflows.logic.test.ts",
     "apps/web/src/components/omniloop/omniloopWorkflows.logic.ts",
     "apps/web/src/components/omniloop/useConstructOmniloopThread.tsx",
+    "apps/web/src/components/settings/ConstructProviderRow.test.tsx",
     "apps/web/src/components/settings/ConstructProviderRow.tsx",
     "apps/web/src/state/constructDiskSpace.ts",
     "apps/web/src/state/constructOmniloop.ts",

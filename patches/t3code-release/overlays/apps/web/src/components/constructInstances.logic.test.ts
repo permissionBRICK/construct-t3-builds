@@ -4,14 +4,17 @@ import type { ConstructInstanceInfo, ConstructUpdateInfo } from "@t3tools/contra
 import {
   CONSTRUCT_AUTO_LINK_RETRY_MS,
   constructConnectedInstanceNames,
+  constructConnectionAuthFailed,
   constructInstanceForRemote,
   constructInstanceHasT3,
   constructLinkedInstanceNames,
+  constructLinkMarkerKey,
   constructLinkedRemotes,
   constructRemoteEndpoint,
   getConstructRowAction,
   getConstructRowDetail,
   matchConstructRemoteToInstance,
+  planConstructAuthRelink,
   planConstructAutoLink,
   planConstructProviderRows,
   planConstructRelink,
@@ -623,6 +626,58 @@ describe("planConstructRelink", () => {
     assert.deepEqual(planConstructRelink({ info: info({ instances: [work], runningAction: "reprovision" }), remotes, legacy, inFlight: none }), []);
     assert.deepEqual(planConstructRelink({ info: info({ instances: [work], scriptsDir: null }), remotes, legacy, inFlight: none }), []);
     assert.deepEqual(planConstructRelink({ info: null, remotes, legacy, inFlight: none }), []);
+  });
+});
+
+describe("planConstructAuthRelink", () => {
+  const lab = instance({ name: "lab-vm", t3BaseUrl: "https://lab-vm.mshome.net:5178" });
+  const remotes = [
+    { id: "env-lab", baseUrl: "https://lab-vm.mshome.net:5178" },
+    { id: "env-other", baseUrl: "https://elsewhere.example.com" },
+  ];
+  const all = info({ instances: [lab] });
+  const none = new Set<string>();
+  const untried = new Map<string, string>();
+
+  it("knows T3's refused credential from its blocked connection state", () => {
+    const refused = { phase: "blocked", lastFailure: { reason: "authentication" } };
+    assert.isTrue(constructConnectionAuthFailed(refused));
+    assert.isFalse(constructConnectionAuthFailed({ phase: "blocked", lastFailure: { reason: "configuration" } }));
+    assert.isFalse(constructConnectionAuthFailed({ phase: "backoff", lastFailure: { reason: "network" } }));
+    assert.isFalse(constructConnectionAuthFailed({ phase: "connected", lastFailure: null }));
+    assert.isFalse(constructConnectionAuthFailed(null));
+  });
+
+  it("pairs a Construct VM whose credential was refused again, never another server", () => {
+    const authFailed = new Set(["env-lab", "env-other"]);
+    assert.deepEqual(planConstructAuthRelink({ info: all, remotes, authFailed, attempted: untried, inFlight: none }), [
+      { name: "lab-vm", environmentId: "env-lab", baseUrl: "https://lab-vm.mshome.net:5178" },
+    ]);
+    assert.deepEqual(planConstructAuthRelink({ info: all, remotes, authFailed: none, attempted: untried, inFlight: none }), []);
+  });
+
+  it("tries once per marker, and again only after a newer pairing", () => {
+    const authFailed = new Set(["env-lab"]);
+    const attempted = new Map([["env-lab", constructLinkMarkerKey(lab)]]);
+    assert.deepEqual(planConstructAuthRelink({ info: all, remotes, authFailed, attempted, inFlight: none }), []);
+    const paired = {
+      ...lab,
+      t3Link: { status: "linked" as const, at: "2026-12-01T10:00:00Z", environmentId: "env-lab", baseUrl: null, error: null },
+    };
+    assert.deepEqual(
+      planConstructAuthRelink({ info: info({ instances: [paired] }), remotes, authFailed, attempted, inFlight: none }).map((plan) => plan.name),
+      ["lab-vm"],
+    );
+  });
+
+  it("skips one in flight and does nothing while a Construct script runs", () => {
+    const authFailed = new Set(["env-lab"]);
+    assert.deepEqual(planConstructAuthRelink({ info: all, remotes, authFailed, attempted: untried, inFlight: new Set(["lab-vm"]) }), []);
+    assert.deepEqual(
+      planConstructAuthRelink({ info: info({ instances: [lab], runningAction: "reprovision" }), remotes, authFailed, attempted: untried, inFlight: none }),
+      [],
+    );
+    assert.deepEqual(planConstructAuthRelink({ info: null, remotes, authFailed, attempted: untried, inFlight: none }), []);
   });
 });
 

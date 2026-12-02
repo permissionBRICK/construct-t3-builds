@@ -186,7 +186,10 @@ through re-indentation) and the list of `conflicts`.
     VM's page (`/api/shell/open`) and key vault approvals and entry requests
     (`/api/vault/...`, decided only for the request the banner shows, with displayed items
     and visible heartbeats reported to `POST /api/vault/approvals/displayed` when the agent
-    advertises `vault-approvals-displayed`) go through the agent too.
+    advertises `vault-approvals-displayed`) go through the agent too. When the agent comes
+    back as another process (a new port, version or token, as after its own update, or
+    after it was gone), the event stream starts without the old process's cursor and the
+    control reads the agent's state again at once.
   - *Desktop with the old Construct* (no agent answers): the same control runs today's
     scripts: `Update-Construct.ps1`, a reprovision of the default VM and of every linked VM
     that is behind (in one console), or `Update-T3Code.ps1 -Mode quick` for this app and
@@ -221,6 +224,12 @@ through re-indentation) and the list of `conflicts`.
   stored once the VM is known; a notice shown before the VM list loaded stays). A
   failure shows an error and is retried on the next app start. Servers that are not
   Construct VMs of this PC keep upstream's notice.
+  A linked VM whose server refuses the saved credential (T3 blocks the connection with
+  cause `authentication`, "The environment credential is invalid.") is paired again the
+  same way, without the user removing the environment first: once per environment, until
+  it connects again or the instance's link marker shows a pairing made elsewhere, so a
+  re-link that fails is not repeated in a loop. Its Providers row offers **Re-link** for
+  the same step by hand. Other servers keep upstream's error.
 - **Editor links to Construct VMs** (`constructRemoteOpen.ts`, Desktop app): "Open in"
   and file links for a linked Construct VM of this PC go through the ssh alias Construct
   wrote for it into the PC's `~/.ssh/config` (`ssh-remote+<hostAlias>`, the Companion's
