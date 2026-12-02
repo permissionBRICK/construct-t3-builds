@@ -62,6 +62,8 @@ export type ConstructLinkOutcome =
       readonly baseUrl: string | null;
       /** Set when the link was paired as a route of an environment the app had saved. */
       readonly savedRoute?: ConstructSavedRoute;
+      /** Set by relinkConstructInstance: whether the updated t3Link marker was persisted. */
+      readonly markerWritten?: boolean;
     }
   | { readonly ok: false; readonly error: string; readonly interrupted: boolean };
 
@@ -115,7 +117,9 @@ export function constructPairedRouteUrl(entry: ConnectionCatalogEntry): string |
       connectionRouteId(route.target) === ownerId,
   );
   const profile = owner === undefined ? null : Option.getOrNull(owner.profile);
-  return profile?._tag === "BearerConnectionProfile" ? profile.httpBaseUrl : null;
+  return profile?._tag === "BearerConnectionProfile" && profile.authorization !== "t3-connect"
+    ? profile.httpBaseUrl
+    : null;
 }
 
 /** The environment id a T3 server reports at `/.well-known/t3/environment`, the descriptor
@@ -290,13 +294,16 @@ export async function relinkConstructInstance(input: {
   }
 
   const environmentId = String(result.value);
+  let markerWritten = false;
   try {
-    await input.bridge.recordConstructInstanceT3Link(
-      input.name,
-      marker("linked", { environmentId, baseUrl: input.baseUrl }, now),
-    );
+    markerWritten =
+      (await input.bridge.recordConstructInstanceT3Link(
+        input.name,
+        marker("linked", { environmentId, baseUrl: input.baseUrl }, now),
+      )) !== false;
   } catch {
     // The marker is bookkeeping; the new credential is already saved.
+    markerWritten = false;
   }
-  return { ok: true, environmentId, baseUrl: input.baseUrl };
+  return { ok: true, environmentId, baseUrl: input.baseUrl, markerWritten };
 }

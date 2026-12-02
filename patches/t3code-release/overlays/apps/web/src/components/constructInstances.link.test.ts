@@ -59,6 +59,21 @@ describe("constructPairedRouteUrl", () => {
     assert.isTrue(String(learned.target._tag === "BearerConnectionTarget" && learned.target.connectionId).startsWith("learned:"));
     assert.equal(constructPairedRouteUrl(learned), "https://t3haus.example.net:8443/");
   });
+
+  it("is null for a T3 Connect bearer profile (not a paired bearer credential)", () => {
+    const paired = pairedEntry(ENV, "https://t3haus.example.net:8443/");
+    const t3Connect = {
+      ...paired,
+      profile: {
+        ...paired.profile,
+        value:
+          paired.profile._tag === "Some"
+            ? { ...paired.profile.value, authorization: "t3-connect" as const }
+            : undefined,
+      },
+    } as typeof paired;
+    assert.isNull(constructPairedRouteUrl(t3Connect));
+  });
 });
 
 /** A fetch that answers T3's descriptor request with this environment id (null: no server). */
@@ -240,12 +255,34 @@ describe("relinkConstructInstance", () => {
       AsyncResult.success(ENV),
     );
     const outcome = await relinkConstructInstance({ bridge, name: "haus-vm", environmentId: ENV, baseUrl: BASE, connectPairing, now: NOW });
-    assert.deepEqual(outcome, { ok: true, environmentId: "env-haus", baseUrl: BASE });
+    assert.deepEqual(outcome, { ok: true, environmentId: "env-haus", baseUrl: BASE, markerWritten: true });
     assert.deepEqual(calls.minted, ["haus-vm"]);
     assert.deepEqual(calls.pairing, [{ host: BASE, pairingCode: "NEWTOKEN", expectedEnvironmentId: ENV }]);
     assert.deepEqual(calls.markers, [
       ["haus-vm", { status: "linked", at: NOW(), environmentId: "env-haus", baseUrl: BASE, error: null }],
     ]);
+  });
+
+  it("reports markerWritten false when persisting the link marker fails", async () => {
+    const { bridge, connectPairing } = harness(
+      { ok: true, pairUrl: `${BASE}/pair#token=NEWTOKEN`, scopes: "administrative" },
+      AsyncResult.success(ENV),
+    );
+    const throwingBridge: ConstructLinkBridge = {
+      ...bridge,
+      recordConstructInstanceT3Link: async () => {
+        throw new Error("disk full");
+      },
+    };
+    const outcome = await relinkConstructInstance({
+      bridge: throwingBridge,
+      name: "lab-vm",
+      environmentId: ENV,
+      baseUrl: BASE,
+      connectPairing,
+      now: NOW,
+    });
+    assert.deepEqual(outcome, { ok: true, environmentId: "env-haus", baseUrl: BASE, markerWritten: false });
   });
 
   it("reports a failed mint without pairing or touching the marker", async () => {

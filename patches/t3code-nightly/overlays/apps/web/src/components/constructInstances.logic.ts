@@ -374,6 +374,72 @@ export function planConstructRelink(input: {
   );
 }
 
+/** Has the server refused this environment's saved direct bearer credential? T3's
+ *  connection supervisor stops (`blocked`) on a `ConnectionBlockedError` with reason
+ *  `authentication`, hop `server`, and non-relay path ("The environment credential is
+ *  invalid."): the VM no longer knows the session, for example after its T3 state was reset
+ *  or the session was revoked. Local missing-credential (`hop: "device"`) and relay / T3
+ *  Connect (`hop: "relay"` or `via: "relay"`) failures are excluded. Pure. */
+export function constructConnectionAuthFailed(
+  state:
+    | {
+        readonly phase: string;
+        readonly lastFailure: {
+          readonly reason?: string;
+          readonly hop?: string;
+          readonly via?: string;
+        } | null;
+      }
+    | null
+    | undefined,
+): boolean {
+  return (
+    state?.phase === "blocked" &&
+    state.lastFailure?.reason === "authentication" &&
+    state.lastFailure.hop === "server" &&
+    state.lastFailure.via !== "relay"
+  );
+}
+
+/**
+ * Which linked remotes the app should pair AGAIN because the server refused their saved
+ * credential (constructConnectionAuthFailed): a candidate (constructRelinkCandidates) whose
+ * environment is in `authFailed`,
+ *
+ *   * never one whose environment was already tried while its instance's link marker
+ *     was the same (`attempted`: environment id → constructLinkMarkerKey at the time).
+ *     A failed re-link leaves the marker alone, so it is not repeated in a loop; the
+ *     entry is dropped once the environment connects again, and a newer marker (the VM
+ *     was paired again elsewhere) allows one more attempt,
+ *   * never one a re-link is already in flight for (`inFlight`, instance names),
+ *   * nothing while a Construct script runs.
+ *
+ * Servers this PC does not manage are never candidates. Pure.
+ */
+export function planConstructAuthRelink(input: {
+  readonly info: ConstructUpdateInfo | null;
+  readonly remotes: ReadonlyArray<ConstructLinkedRemote>;
+  readonly authFailed: ReadonlySet<string>;
+  readonly attempted: ReadonlyMap<string, string>;
+  readonly inFlight: ReadonlySet<string>;
+}): ReadonlyArray<ConstructRelinkPlan> {
+  const info = input.info;
+  if (info === null || info.runningAction !== null || !constructCanPairVms(info)) return [];
+  return constructRelinkCandidates(input.remotes, info.instances).filter((candidate) => {
+    if (!input.authFailed.has(candidate.environmentId) || input.inFlight.has(candidate.name)) return false;
+    const tried = input.attempted.get(candidate.environmentId);
+    if (tried === undefined) return true;
+    const instance = info.instances.find((entry) => entry.name === candidate.name);
+    return instance !== undefined && constructLinkMarkerKey(instance) !== tried;
+  });
+}
+
+/** What an instance's link marker says right now, as a comparable key ("" without one). Pure. */
+export function constructLinkMarkerKey(instance: Pick<ConstructInstanceInfo, "t3Link">): string {
+  const marker = instance.t3Link ?? null;
+  return marker === null ? "" : `${marker.status}\n${marker.at}\n${marker.environmentId ?? ""}`;
+}
+
 /** The upstream T3 version of a Desktop version (`<t3 version>-construct.<hash>`). */
 function constructT3BaseVersion(desktopVersion: string): string {
   return desktopVersion.replace(/-construct\.[0-9a-f]{6,}$/i, "");

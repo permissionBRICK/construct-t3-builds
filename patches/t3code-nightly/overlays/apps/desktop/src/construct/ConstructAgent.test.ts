@@ -25,6 +25,7 @@ import {
   reportConstructAgentDisplayed,
   startConstructAgentT3Update,
   startConstructAgentUpdateEverything,
+  watchConstructAgent,
   type ConstructAgentOptions,
 } from "./ConstructAgent.ts";
 
@@ -56,60 +57,62 @@ const agent = {
 let server: NodeHttp.Server;
 let port = 0;
 
-beforeAll(async () => {
-  server = NodeHttp.createServer((request, response) => {
-    let body = "";
-    request.on("data", (chunk: Buffer) => (body += chunk.toString("utf8")));
-    request.on("end", () => {
-      const url = request.url ?? "";
-      agent.seen.push({
-        method: request.method ?? "",
-        url,
-        authorization: request.headers.authorization,
-        origin: request.headers.origin,
-        features: request.headers["x-construct-client-features"] as string | undefined,
-        body,
-      });
-      const json = (status: number, value: unknown) => {
-        response.writeHead(status, { "Content-Type": "application/json" });
-        response.end(value === undefined ? "" : JSON.stringify(value));
-      };
-      if (url === "/api/health") return json(200, agent.health);
-      if (request.headers.authorization !== `Bearer ${TOKEN}`) return json(401, { title: "no", status: 401, code: "unauthorized" });
-      if (url.startsWith("/api/events")) {
-        response.writeHead(200, { "Content-Type": "text/event-stream" });
-        response.end(agent.events);
-        return;
-      }
-      if (url === "/api/update" || url === "/api/update/check") return json(200, agent.update);
-      if (url === "/api/update/everything") {
-        if (request.method === "POST") agent.everything = { running: true, parts: [{ part: "device", engine: null, name: "This device", state: "pending" }] };
-        return json(request.method === "POST" ? 202 : 200, agent.everything);
-      }
-      if (url === "/api/t3-desktop/update" && request.method === "GET") return json(200, agent.t3DesktopUpdate);
-      if (url === "/api/t3-desktop/update/install" && request.method === "POST") {
-        agent.t3DesktopUpdate = { ...agent.t3DesktopUpdate, state: "installing" };
-        return json(202, agent.t3DesktopUpdate);
-      }
-      if (url === "/api/connections") return json(200, agent.connections);
-      if (/^\/api\/engines\/[^/]+\/api\/v1\/vms\/[^/]+\/agents\/t3\/update$/.test(url) && request.method === "POST") {
-        return json(202, { jobId: "t3-job-1", kind: "update-agents", replayed: false });
-      }
-      const vm = /^\/api\/engines\/([^/]+)\/api\/v1\/vms\/([^/]+)\/update$/.exec(url);
-      if (vm) {
-        const answer = agent.vmUpdates.get(`${vm[1]}/${vm[2]}`) ?? { status: 404, body: { code: "not-found" } };
-        return json(answer.status, answer.body);
-      }
-      if (url === "/api/vault/approvals" && request.method === "GET") return json(200, { approvals: agent.approvals, unreachable: [] });
-      if (url === "/api/vault/entry-requests" && request.method === "GET") return json(200, { requests: agent.entries, unreachable: [] });
-      if (/^\/api\/vault\/(approvals|entry-requests)\//.test(url)) return json(204, undefined);
-      if (/^\/api\/connections\/[^/]+\/[^/]+\/t3-pairing$/.test(url)) {
-        return json(200, { pairUrl: "https://vm.example:5178/pair#token=one-time", links: [], scopes: "administrative" });
-      }
-      if (url === "/api/shell/open") return json(204, undefined);
-      return json(404, { title: "not found", status: 404, code: "not-found" });
+function serveAgent(request: NodeHttp.IncomingMessage, response: NodeHttp.ServerResponse) {
+  let body = "";
+  request.on("data", (chunk: Buffer) => (body += chunk.toString("utf8")));
+  request.on("end", () => {
+    const url = request.url ?? "";
+    agent.seen.push({
+      method: request.method ?? "",
+      url,
+      authorization: request.headers.authorization,
+      origin: request.headers.origin,
+      features: request.headers["x-construct-client-features"] as string | undefined,
+      body,
     });
+    const json = (status: number, value: unknown) => {
+      response.writeHead(status, { "Content-Type": "application/json" });
+      response.end(value === undefined ? "" : JSON.stringify(value));
+    };
+    if (url === "/api/health") return json(200, agent.health);
+    if (request.headers.authorization !== `Bearer ${TOKEN}`) return json(401, { title: "no", status: 401, code: "unauthorized" });
+    if (url.startsWith("/api/events")) {
+      response.writeHead(200, { "Content-Type": "text/event-stream" });
+      response.end(agent.events);
+      return;
+    }
+    if (url === "/api/update" || url === "/api/update/check") return json(200, agent.update);
+    if (url === "/api/update/everything") {
+      if (request.method === "POST") agent.everything = { running: true, parts: [{ part: "device", engine: null, name: "This device", state: "pending" }] };
+      return json(request.method === "POST" ? 202 : 200, agent.everything);
+    }
+    if (url === "/api/t3-desktop/update" && request.method === "GET") return json(200, agent.t3DesktopUpdate);
+    if (url === "/api/t3-desktop/update/install" && request.method === "POST") {
+      agent.t3DesktopUpdate = { ...agent.t3DesktopUpdate, state: "installing" };
+      return json(202, agent.t3DesktopUpdate);
+    }
+    if (url === "/api/connections") return json(200, agent.connections);
+    if (/^\/api\/engines\/[^/]+\/api\/v1\/vms\/[^/]+\/agents\/t3\/update$/.test(url) && request.method === "POST") {
+      return json(202, { jobId: "t3-job-1", kind: "update-agents", replayed: false });
+    }
+    const vm = /^\/api\/engines\/([^/]+)\/api\/v1\/vms\/([^/]+)\/update$/.exec(url);
+    if (vm) {
+      const answer = agent.vmUpdates.get(`${vm[1]}/${vm[2]}`) ?? { status: 404, body: { code: "not-found" } };
+      return json(answer.status, answer.body);
+    }
+    if (url === "/api/vault/approvals" && request.method === "GET") return json(200, { approvals: agent.approvals, unreachable: [] });
+    if (url === "/api/vault/entry-requests" && request.method === "GET") return json(200, { requests: agent.entries, unreachable: [] });
+    if (/^\/api\/vault\/(approvals|entry-requests)\//.test(url)) return json(204, undefined);
+    if (/^\/api\/connections\/[^/]+\/[^/]+\/t3-pairing$/.test(url)) {
+      return json(200, { pairUrl: "https://vm.example:5178/pair#token=one-time", links: [], scopes: "administrative" });
+    }
+    if (url === "/api/shell/open") return json(204, undefined);
+    return json(404, { title: "not found", status: 404, code: "not-found" });
   });
+}
+
+beforeAll(async () => {
+  server = NodeHttp.createServer(serveAgent);
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
   port = (server.address() as NodeNet.AddressInfo).port;
 });
@@ -536,5 +539,64 @@ describe("events", () => {
     const stream = agent.seen.find((seen) => seen.url.startsWith("/api/events"))!;
     assert.equal(stream.url, "/api/events?since=8");
     assert.equal(stream.authorization, `Bearer ${TOKEN}`);
+  });
+
+  const until = async (condition: () => boolean) => {
+    for (let tries = 0; !condition(); tries++) {
+      if (tries > 500) throw new Error("timed out");
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+  };
+  const streams = () => agent.seen.filter((seen) => seen.url.startsWith("/api/events")).map((seen) => seen.url);
+
+  it("starts over and refreshes at once when the agent restarts on a new port and version", { timeout: 20_000 }, async () => {
+    // No update event on the old stream: only the restart may trigger a refresh.
+    agent.events = "id: 9\nevent: ping\ndata: {}\n\n";
+    const restartedSeen: string[] = [];
+    const restarted = NodeHttp.createServer((request, response) => {
+      restartedSeen.push(request.url ?? "");
+      serveAgent(request, response);
+    });
+    await new Promise<void>((resolve) => restarted.listen(0, "127.0.0.1", () => resolve()));
+    const restartedPort = (restarted.address() as NodeNet.AddressInfo).port;
+    let endpoint = endpointFile();
+    let changes = 0;
+    const controller = new AbortController();
+    const watching = watchConstructAgent(
+      { ...options(), readTextFile: () => endpoint },
+      () => void changes++,
+      controller.signal,
+    );
+    try {
+      await until(() => streams().length >= 1);
+      endpoint = JSON.stringify({ version: 1, port: restartedPort, token: TOKEN, pid: 2, startedAt: "2026-11-15T00:00:00Z", agentVersion: "1.5.0" });
+      agent.health = { ...agent.health, version: "1.5.0", pid: 2 };
+      await until(() => restartedSeen.some((url) => url.startsWith("/api/events")));
+      // The new process's ids start over: no cursor from the old one.
+      assert.include(restartedSeen, "/api/events");
+      assert.notInclude(restartedSeen, "/api/events?since=9");
+      await until(() => changes > 0);
+      assert.equal(changes, 1);
+    } finally {
+      controller.abort();
+      await watching;
+      await new Promise<void>((resolve) => restarted.close(() => resolve()));
+    }
+  });
+
+  it("resumes the same agent's stream from the last id without a refresh", { timeout: 20_000 }, async () => {
+    agent.events = "id: 9\nevent: ping\ndata: {}\n\n";
+    let changes = 0;
+    const controller = new AbortController();
+    const watching = watchConstructAgent(options(), () => void changes++, controller.signal);
+    try {
+      await until(() => streams().length >= 2);
+      assert.deepEqual(streams().slice(0, 2), ["/api/events", "/api/events?since=9"]);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      assert.equal(changes, 0);
+    } finally {
+      controller.abort();
+      await watching;
+    }
   });
 });
