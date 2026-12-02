@@ -21,9 +21,11 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import { compareSemverVersions, parseSemver } from "@t3tools/shared/semver";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
+import * as Digest from "effect/crypto/Digest";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Hex from "effect/encoding/Hex";
 import * as FiberHandle from "effect/FiberHandle";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
@@ -127,6 +129,10 @@ const StructuredAgyError = Schema.Struct({
   error_code: Schema.optional(Schema.Number),
 });
 
+const StoredAccountMetadata = Schema.Struct({
+  id_token_email: Schema.optional(Schema.String),
+});
+
 const decodeJsonObject = Schema.decodeUnknownOption(
   Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)),
 );
@@ -134,6 +140,9 @@ const decodeCliUsageEnvelope = Schema.decodeUnknownOption(CliUsageEnvelope);
 const decodeCliModelTurnEnvelope = Schema.decodeUnknownOption(CliModelTurnEnvelope);
 const decodeStructuredAgyError = Schema.decodeUnknownOption(
   Schema.fromJsonString(StructuredAgyError),
+);
+const decodeStoredAccountMetadata = Schema.decodeUnknownOption(
+  Schema.fromJsonString(StoredAccountMetadata),
 );
 
 function parsedJsonLines(stdout: string): ReadonlyArray<Record<string, unknown>> {
@@ -433,10 +442,28 @@ export const makeConstructAntigravityUsageProbe = Effect.fn("makeConstructAntigr
     readonly profileDirectory?: string;
     readonly resolveExecutable: Effect.Effect<AntigravityExecutable, AntigravityInstallationError>;
   }) {
+    const digest = yield* Digest.Digest;
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
     const platform = yield* HostProcess.Platform;
+
+    const readAccountFingerprint = Effect.fn("constructAntigravityUsageLimits.readAccountFingerprint")(
+      function* (tokenPath: string | undefined): Effect.fn.Return<string | undefined> {
+        if (!tokenPath) return undefined;
+        const raw = yield* fileSystem.readFileString(tokenPath).pipe(Effect.option);
+        if (Option.isNone(raw)) return undefined;
+        const parsed = decodeStoredAccountMetadata(raw.value);
+        const email = Option.isSome(parsed)
+          ? parsed.value.id_token_email?.trim().toLowerCase()
+          : undefined;
+        if (!email) return undefined;
+        const bytes = yield* digest
+          .digest(Digest.sha256, new TextEncoder().encode(`google-email\0${email}`))
+          .pipe(Effect.option);
+        return Option.isSome(bytes) ? Hex.encode(bytes.value) : undefined;
+      },
+    );
 
     let generation = 0;
     let cached: { readonly limits: ServerProviderUsageLimits; readonly cachedAt: number } | undefined;
@@ -675,7 +702,20 @@ export const makeConstructAntigravityUsageProbe = Effect.fn("makeConstructAntigr
         });
       }
 
-      const limits = makeUsageLimits({ checkedAt, windows });
+      const defaultHome =
+        platform === "win32"
+          ? (input.baseEnv.USERPROFILE ?? input.baseEnv.HOME)
+          : input.baseEnv.HOME;
+      const activeTokenPath = hasProfileToken
+        ? profileTokenPath
+        : defaultHome
+          ? path.join(defaultHome, ".gemini", "antigravity-cli", "antigravity-oauth-token")
+          : undefined;
+      const credentialFingerprint = yield* readAccountFingerprint(activeTokenPath);
+      const limits: ServerProviderUsageLimits = {
+        ...makeUsageLimits({ checkedAt, windows }),
+        ...(credentialFingerprint ? { credentialFingerprint } : {}),
+      };
       if (readGeneration === generation) {
         cached = { limits, cachedAt: requestedAt };
         signedOutHoldPath = undefined;

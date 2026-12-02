@@ -297,8 +297,10 @@ through re-indentation) and the list of `conflicts`.
   `/usage-limits`, and model fallback by running the official `agy` CLI
   (`agy usage --json` on `agy >= 1.5.22`, falling back to
   `agy -p /usage --output-format json` on `1.1.11` through `1.5.21`, with billed-turn
-  latch-off, interactive sign-in kill/hold, 60 s cache, and per-instance isolated `HOME`
-  for profiles that store `antigravity-acp/antigravity-oauth-token`).
+  latch-off, interactive sign-in kill/hold, 60 s cache, per-instance isolated `HOME`
+  for profiles that store `antigravity-acp/antigravity-oauth-token`, and a SHA-256
+  `credentialFingerprint` derived from `id_token_email` so matching Google accounts merge
+  across environments).
   **Repair-bot removal rule:** this patch is strictly temporary. When upstream T3 Code
   restores official Antigravity usage limit support (tracking `pingdotgg/t3code#43955` and
   `#43788`), **remove this entire patch instead of rebasing or re-anchoring it**: delete

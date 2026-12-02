@@ -4,9 +4,11 @@
  * Antigravity usage limits (see patches/README.md).
  */
 
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
 import {
+  EnvironmentId,
   ProviderDriverKind,
   ProviderInstanceId,
   type ServerProvider,
@@ -14,7 +16,11 @@ import {
 } from "@t3tools/contracts";
 import type { ServerProviderDraft } from "@t3tools/provider-core/server/snapshotProbe";
 import * as HostProcess from "@t3tools/shared/HostProcess";
-import { displayLimitWindows, exhaustedUsageWindow } from "@t3tools/shared/usageLimits";
+import {
+  collectLimitAccounts,
+  displayLimitWindows,
+  exhaustedUsageWindow,
+} from "@t3tools/shared/usageLimits";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -330,6 +336,7 @@ describe("makeConstructAntigravityUsageProbe", () => {
         Effect.provide(
           Layer.mergeAll(
             NodeServices.layer,
+            NodeCrypto.layer,
             Layer.succeed(ChildProcessSpawner.ChildProcessSpawner, spawner),
             Layer.succeed(HostProcess.Platform, "linux"),
           ),
@@ -380,6 +387,7 @@ describe("makeConstructAntigravityUsageProbe", () => {
           Effect.provide(
             Layer.mergeAll(
               NodeServices.layer,
+              NodeCrypto.layer,
               Layer.succeed(ChildProcessSpawner.ChildProcessSpawner, spawner),
               Layer.succeed(HostProcess.Platform, "linux"),
             ),
@@ -484,7 +492,11 @@ describe("makeConstructAntigravityUsageProbe", () => {
         }),
       ).pipe(
         Effect.provide(
-          Layer.mergeAll(NodeServices.layer, Layer.succeed(HostProcess.Platform, "win32")),
+          Layer.mergeAll(
+            NodeServices.layer,
+            NodeCrypto.layer,
+            Layer.succeed(HostProcess.Platform, "win32"),
+          ),
         ),
       ),
   );
@@ -518,6 +530,7 @@ describe("makeConstructAntigravityUsageProbe", () => {
         Effect.provide(
           Layer.mergeAll(
             NodeServices.layer,
+            NodeCrypto.layer,
             Layer.succeed(ChildProcessSpawner.ChildProcessSpawner, spawner),
             Layer.succeed(HostProcess.Platform, "win32"),
           ),
@@ -568,6 +581,7 @@ describe("makeConstructAntigravityUsageProbe", () => {
         Effect.provide(
           Layer.mergeAll(
             NodeServices.layer,
+            NodeCrypto.layer,
             Layer.succeed(ChildProcessSpawner.ChildProcessSpawner, spawner),
             Layer.succeed(HostProcess.Platform, "linux"),
           ),
@@ -611,6 +625,7 @@ describe("makeConstructAntigravityUsageProbe", () => {
         Effect.provide(
           Layer.mergeAll(
             NodeServices.layer,
+            NodeCrypto.layer,
             Layer.succeed(ChildProcessSpawner.ChildProcessSpawner, spawner),
             Layer.succeed(HostProcess.Platform, "linux"),
           ),
@@ -660,6 +675,7 @@ describe("makeConstructAntigravityUsageProbe", () => {
         Effect.provide(
           Layer.mergeAll(
             NodeServices.layer,
+            NodeCrypto.layer,
             Layer.succeed(ChildProcessSpawner.ChildProcessSpawner, spawner),
             Layer.succeed(HostProcess.Platform, "linux"),
           ),
@@ -681,6 +697,115 @@ describe("makeConstructAntigravityUsageProbe", () => {
       expect(third.unavailable?.reason).toBe("probeFailed");
       expect(seenArgs).toHaveLength(4);
     }),
+  );
+
+  it.effect(
+    "derives a stable credentialFingerprint from id_token_email so matching accounts merge across environments",
+    () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-ag-fp-" });
+          const writeProfileToken = (name: string, email: string) =>
+            Effect.gen(function* () {
+              const profileDir = path.join(root, name);
+              const acpDir = path.join(profileDir, "antigravity-acp");
+              yield* fs.makeDirectory(acpDir, { recursive: true });
+              yield* fs.writeFileString(
+                path.join(acpDir, "antigravity-oauth-token"),
+                JSON.stringify({ id_token_email: email, auth_method: "consumer" }),
+              );
+              return profileDir;
+            });
+
+          const profileA = yield* writeProfileToken("env-a", "User@Example.com");
+          const profileB = yield* writeProfileToken("env-b", " user@example.com ");
+          const profileC = yield* writeProfileToken("env-c", "other@example.com");
+
+          const spawner = ChildProcessSpawner.make(() =>
+            Effect.succeed(makeMockHandle({ stdout: SAMPLE_USAGE_STDOUT })),
+          );
+          const readFor = (profileDirectory: string) =>
+            makeConstructAntigravityUsageProbe({
+              authMethod: "oauth-personal",
+              profileDirectory,
+              baseEnv: {},
+              resolveExecutable: Effect.succeed({
+                executablePath: "/usr/local/bin/agy",
+                source: "managed",
+                version: "1.5.22",
+                managedVersionDirectory: null,
+              }),
+            }).pipe(
+              Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+              Effect.flatMap((p) => p.probe),
+            );
+
+          const [limitsA, limitsB, limitsC] = yield* Effect.all([
+            readFor(profileA),
+            readFor(profileB),
+            readFor(profileC),
+          ]);
+          expect(limitsA.credentialFingerprint).toMatch(/^[0-9a-f]{64}$/);
+          expect(limitsB.credentialFingerprint).toBe(limitsA.credentialFingerprint);
+          expect(limitsC.credentialFingerprint).not.toBe(limitsA.credentialFingerprint);
+          expect(JSON.stringify(limitsA)).not.toMatch(/user@example\.com/i);
+
+          const makeProvider = (limits: ServerProviderUsageLimits): ServerProvider => ({
+            instanceId: ProviderInstanceId.make("antigravity"),
+            driver: ProviderDriverKind.make("antigravity"),
+            displayName: "Antigravity",
+            showInteractionModeToggle: false,
+            supportedRuntimeModes: ["full-access"],
+            enabled: true,
+            installed: true,
+            version: "1.5.22",
+            status: "ready",
+            auth: { status: "authenticated", type: "oauth-personal", label: "Google account" },
+            checkedAt: limits.checkedAt,
+            models: [],
+            slashCommands: [],
+            skills: [],
+            usageLimits: limits,
+          });
+          const presentations = new Map([
+            [
+              EnvironmentId.make("env-a"),
+              {
+                entry: { target: { label: "Env A" } },
+                serverConfig: { providers: [makeProvider(limitsA)], usageLimitSources: [] },
+              },
+            ],
+            [
+              EnvironmentId.make("env-b"),
+              {
+                entry: { target: { label: "Env B" } },
+                serverConfig: { providers: [makeProvider(limitsB)], usageLimitSources: [] },
+              },
+            ],
+            [
+              EnvironmentId.make("env-c"),
+              {
+                entry: { target: { label: "Env C" } },
+                serverConfig: { providers: [makeProvider(limitsC)], usageLimitSources: [] },
+              },
+            ],
+          ]);
+          const accounts = collectLimitAccounts(presentations);
+          expect(accounts).toHaveLength(2);
+          const merged = accounts.find((account) => account.environments.length === 2);
+          expect(merged?.environments.map((env) => env.label)).toEqual(["Env A", "Env B"]);
+        }),
+      ).pipe(
+        Effect.provide(
+          Layer.mergeAll(
+            NodeServices.layer,
+            NodeCrypto.layer,
+            Layer.succeed(HostProcess.Platform, "linux"),
+          ),
+        ),
+      ),
   );
 });
 
