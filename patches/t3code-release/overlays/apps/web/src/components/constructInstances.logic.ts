@@ -374,20 +374,31 @@ export function planConstructRelink(input: {
   );
 }
 
-/** Has the server refused this environment's saved credential? T3's connection supervisor
- *  stops (`blocked`) on a `ConnectionBlockedError` with reason `authentication` ("The
- *  environment credential is invalid."): the VM no longer knows the session, for example
- *  after its T3 state was reset or the session was revoked. Pure. */
+/** Has the server refused this environment's saved direct bearer credential? T3's
+ *  connection supervisor stops (`blocked`) on a `ConnectionBlockedError` with reason
+ *  `authentication`, hop `server`, and non-relay path ("The environment credential is
+ *  invalid."): the VM no longer knows the session, for example after its T3 state was reset
+ *  or the session was revoked. Local missing-credential (`hop: "device"`) and relay / T3
+ *  Connect (`hop: "relay"` or `via: "relay"`) failures are excluded. Pure. */
 export function constructConnectionAuthFailed(
   state:
     | {
         readonly phase: string;
-        readonly lastFailure: { readonly reason?: string } | null;
+        readonly lastFailure: {
+          readonly reason?: string;
+          readonly hop?: string;
+          readonly via?: string;
+        } | null;
       }
     | null
     | undefined,
 ): boolean {
-  return state?.phase === "blocked" && state.lastFailure?.reason === "authentication";
+  return (
+    state?.phase === "blocked" &&
+    state.lastFailure?.reason === "authentication" &&
+    state.lastFailure.hop === "server" &&
+    state.lastFailure.via !== "relay"
+  );
 }
 
 /**

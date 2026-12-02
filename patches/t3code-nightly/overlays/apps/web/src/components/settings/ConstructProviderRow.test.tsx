@@ -47,7 +47,7 @@ vi.mock("../ui/button", () => ({
 vi.mock("../ui/tooltip", () => ({ Tooltip: () => null, TooltipPopup: () => null, TooltipTrigger: () => null }));
 vi.mock("./settingsLayout", () => ({ SettingsSection: () => null }));
 
-import { resetConstructAuthRelink } from "../ConstructAutoLink";
+import { relinkConstructCredential, resetConstructAuthRelink } from "../ConstructAutoLink";
 import { pairedEntry } from "../constructInstances.test-fixtures";
 import { ConstructRelinkButton } from "./ConstructProviderRow";
 
@@ -69,7 +69,13 @@ const ENVIRONMENT_ID = EnvironmentId.make("env-lab");
 const CONNECTED = AsyncResult.success({ phase: "connected", lastFailure: null });
 const REFUSED = AsyncResult.success({
   phase: "blocked",
-  lastFailure: { _tag: "ConnectionBlockedError", reason: "authentication", detail: "The environment credential is invalid." },
+  lastFailure: {
+    _tag: "ConnectionBlockedError",
+    reason: "authentication",
+    hop: "server",
+    via: "direct",
+    detail: "The environment credential is invalid.",
+  },
 });
 
 // The button is the only element and is mocked, so React DOM needs no real DOM.
@@ -147,4 +153,47 @@ it("offers nothing while the connection is fine", async () => {
 it("is disabled while a Construct action runs", async () => {
   await render(true);
   expect(relinkButton()!.disabled).toBe(true);
+});
+
+it("disables Re-link while an automatic re-link is already in flight and does not mint twice", async () => {
+  let finishMint!: (value: { ok: true; pairUrl: string; scopes: "administrative" }) => void;
+  state.bridge.linkConstructInstance.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finishMint = resolve;
+      }),
+  );
+  const autoAttempt = relinkConstructCredential({
+    bridge: state.bridge,
+    instance: LAB,
+    environmentId: ENVIRONMENT_ID,
+    baseUrl: "https://lab-vm.example.test:5178/",
+    connectPairing: state.connectPairing as never,
+  });
+  await render();
+  expect(relinkButton()!.disabled).toBe(true);
+  await act(async () => {
+    relinkButton()!.onClick!();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(state.bridge.linkConstructInstance).toHaveBeenCalledTimes(1);
+  await act(async () => {
+    finishMint({ ok: true, pairUrl: "https://lab-vm.example.test:5178/pair#token=NEWTOKEN", scopes: "administrative" });
+    await autoAttempt;
+  });
+  expect(relinkButton()!.disabled).toBe(false);
+});
+
+it("offers nothing for a T3 Connect bearer profile or relay auth failure", async () => {
+  const entry = pairedEntry(ENVIRONMENT_ID, "https://lab-vm.example.test:5178/");
+  const t3Connect = {
+    ...entry,
+    profile: {
+      ...entry.profile,
+      value: entry.profile._tag === "Some" ? { ...entry.profile.value, authorization: "t3-connect" as const } : undefined,
+    },
+  };
+  state.environments = [{ environmentId: ENVIRONMENT_ID, entry: t3Connect }];
+  await render();
+  expect(relinkButton()).toBeUndefined();
 });

@@ -72,18 +72,47 @@ export function ConstructAutoLink() {
  *  it, and a manual attempt that succeeds re-arms the automatic one once it connects. */
 const authRelinkAttempted = new Map<string, string>();
 
+/** Shared synchronous per-VM in-flight guard across all re-link paths (legacy-permissions
+ *  auto-relink, refused-credential auto-relink, and the manual Re-link button). */
+const relinkRunning = new Set<string>();
+const relinkRunningListeners = new Set<() => void>();
+
+function notifyRelinkRunning(): void {
+  for (const listener of relinkRunningListeners) listener();
+}
+
+export function subscribeConstructRelinkRunning(listener: () => void): () => void {
+  relinkRunningListeners.add(listener);
+  return () => {
+    relinkRunningListeners.delete(listener);
+  };
+}
+
+export function isConstructRelinkRunning(name: string): boolean {
+  return relinkRunning.has(name);
+}
+
 /** Forget a credential re-link attempt: the environment connected again (or, in tests, all). */
 export function resetConstructAuthRelink(environmentId?: string): void {
-  if (environmentId === undefined) authRelinkAttempted.clear();
-  else authRelinkAttempted.delete(environmentId);
+  if (environmentId === undefined) {
+    authRelinkAttempted.clear();
+    if (relinkRunning.size > 0) {
+      relinkRunning.clear();
+      notifyRelinkRunning();
+    }
+  } else {
+    authRelinkAttempted.delete(environmentId);
+  }
 }
 
 /**
  * Pair a remote whose server refused its credential again (relinkConstructInstance), and
  * record the attempt against the instance's current link marker. The marker a successful
- * re-link writes is not a newer pairing from elsewhere, so it is recorded as well: should
- * the server still refuse the credential, the attempt stays spent (unless the environment
- * connected in the meantime, which cleared it). An interrupted attempt is forgotten.
+ * re-link writes is not a newer pairing from elsewhere, so when that write succeeds it is
+ * recorded as well; if the marker write fails, the original stored marker stays recorded so
+ * the next refresh does not re-arm another automatic attempt. Should the server still refuse
+ * the credential, the attempt stays spent (unless the environment connected in the meantime,
+ * which cleared it). An interrupted attempt is forgotten.
  */
 export async function relinkConstructCredential(input: {
   readonly bridge: Parameters<typeof relinkConstructInstance>[0]["bridge"];
@@ -92,27 +121,38 @@ export async function relinkConstructCredential(input: {
   readonly baseUrl: string;
   readonly connectPairing: Parameters<typeof relinkConstructInstance>[0]["connectPairing"];
 }): Promise<ConstructLinkOutcome> {
+  const name = input.instance.name;
+  if (relinkRunning.has(name)) {
+    return { ok: false, error: "A re-link is already in progress.", interrupted: true };
+  }
   const key = String(input.environmentId);
+  relinkRunning.add(name);
+  notifyRelinkRunning();
   authRelinkAttempted.set(key, constructLinkMarkerKey(input.instance));
   const at = new Date().toISOString();
-  const outcome = await relinkConstructInstance({
-    bridge: input.bridge,
-    name: input.instance.name,
-    environmentId: input.environmentId,
-    baseUrl: input.baseUrl,
-    connectPairing: input.connectPairing,
-    now: () => at,
-  });
-  if (outcome.ok && authRelinkAttempted.has(key)) {
-    authRelinkAttempted.set(
-      key,
-      constructLinkMarkerKey({
-        t3Link: { status: "linked", at, environmentId: outcome.environmentId, baseUrl: null, error: null },
-      }),
-    );
+  try {
+    const outcome = await relinkConstructInstance({
+      bridge: input.bridge,
+      name,
+      environmentId: input.environmentId,
+      baseUrl: input.baseUrl,
+      connectPairing: input.connectPairing,
+      now: () => at,
+    });
+    if (outcome.ok && outcome.markerWritten && authRelinkAttempted.has(key)) {
+      authRelinkAttempted.set(
+        key,
+        constructLinkMarkerKey({
+          t3Link: { status: "linked", at, environmentId: outcome.environmentId, baseUrl: null, error: null },
+        }),
+      );
+    }
+    if (!outcome.ok && outcome.interrupted) authRelinkAttempted.delete(key);
+    return outcome;
+  } finally {
+    relinkRunning.delete(name);
+    notifyRelinkRunning();
   }
-  if (!outcome.ok && outcome.interrupted) authRelinkAttempted.delete(key);
-  return outcome;
 }
 
 function ConstructAutoLinkContent() {
@@ -122,8 +162,6 @@ function ConstructAutoLinkContent() {
   const connectPairing = useAtomCommand(connectPairingAtom, { reportFailure: false });
   const attemptedRef = useRef(new Set<string>());
   const relinkAttemptedRef = useRef(new Set<string>());
-  // Instances a re-link of either kind is running for.
-  const relinkRunningRef = useRef(new Set<string>());
   const [legacy, setLegacy] = useState<ReadonlySet<string>>(() => new Set());
   const [authFailed, setAuthFailed] = useState<ReadonlySet<string>>(() => new Set());
   const reportLegacy = useCallback((environmentId: string, isLegacy: boolean) => {
@@ -233,13 +271,14 @@ function ConstructAutoLinkContent() {
       info,
       remotes: pairedRemotes,
       legacy,
-      inFlight: new Set([...relinkAttemptedRef.current, ...relinkRunningRef.current]),
+      inFlight: new Set([...relinkAttemptedRef.current, ...relinkRunning]),
     });
     for (const plan of plans) {
       const environmentId = managedEnvironmentIds.find((id) => String(id) === plan.environmentId);
-      if (environmentId === undefined) continue;
+      if (environmentId === undefined || relinkRunning.has(plan.name)) continue;
       relinkAttemptedRef.current.add(plan.name);
-      relinkRunningRef.current.add(plan.name);
+      relinkRunning.add(plan.name);
+      notifyRelinkRunning();
       void relinkConstructInstance({
         bridge,
         name: plan.name,
@@ -247,7 +286,8 @@ function ConstructAutoLinkContent() {
         baseUrl: plan.baseUrl,
         connectPairing,
       }).then((outcome) => {
-        relinkRunningRef.current.delete(plan.name);
+        relinkRunning.delete(plan.name);
+        notifyRelinkRunning();
         if (outcome.ok) {
           toastManager.add(
             stackedThreadToast({
@@ -282,13 +322,12 @@ function ConstructAutoLinkContent() {
       remotes: pairedRemotes,
       authFailed,
       attempted: authRelinkAttempted,
-      inFlight: relinkRunningRef.current,
+      inFlight: relinkRunning,
     });
     for (const plan of plans) {
       const environmentId = managedEnvironmentIds.find((id) => String(id) === plan.environmentId);
       const instance = info.instances.find((entry) => entry.name === plan.name);
-      if (environmentId === undefined || instance === undefined) continue;
-      relinkRunningRef.current.add(plan.name);
+      if (environmentId === undefined || instance === undefined || relinkRunning.has(plan.name)) continue;
       void relinkConstructCredential({
         bridge,
         instance,
@@ -296,7 +335,6 @@ function ConstructAutoLinkContent() {
         baseUrl: plan.baseUrl,
         connectPairing,
       }).then((outcome) => {
-        relinkRunningRef.current.delete(plan.name);
         if (outcome.ok) {
           toastManager.add(
             stackedThreadToast({

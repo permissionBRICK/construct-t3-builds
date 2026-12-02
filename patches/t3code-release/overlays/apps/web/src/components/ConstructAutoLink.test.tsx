@@ -74,7 +74,7 @@ vi.mock("./ui/toast", () => ({
   toastManager: { add: state.add, close: state.close },
   stackedThreadToast: (toast: unknown) => toast,
 }));
-import { ConstructAutoLink, resetConstructAuthRelink } from "./ConstructAutoLink";
+import { ConstructAutoLink, relinkConstructCredential, resetConstructAuthRelink } from "./ConstructAutoLink";
 import { pairedEntry, withLearnedLanRoute } from "./constructInstances.test-fixtures";
 import { startPermissionUpdateNotices } from "./PermissionUpdateNotice";
 
@@ -197,7 +197,13 @@ const CONNECTED = AsyncResult.success({ phase: "connected", lastFailure: null })
 // What T3 shows as "Cause: authentication · The environment credential is invalid."
 const REFUSED = AsyncResult.success({
   phase: "blocked",
-  lastFailure: { _tag: "ConnectionBlockedError", reason: "authentication", detail: "The environment credential is invalid." },
+  lastFailure: {
+    _tag: "ConnectionBlockedError",
+    reason: "authentication",
+    hop: "server",
+    via: "direct",
+    detail: "The environment credential is invalid.",
+  },
 });
 
 // A VM of this PC whose server refused the saved credential.
@@ -347,4 +353,43 @@ it("leaves a refused credential of a server this PC does not manage alone", asyn
   expect(state.bridge.linkConstructInstance).not.toHaveBeenCalled();
   expect(state.connectPairing).not.toHaveBeenCalled();
   expect(state.add).not.toHaveBeenCalled();
+});
+
+it("does not re-arm automatic re-link when marker persistence fails", async () => {
+  refusedLab();
+  state.bridge.recordConstructInstanceT3Link.mockRejectedValueOnce(new Error("write failed"));
+  await render();
+  // Next refresh still carries the unchanged stored marker (null) while connection stays blocked.
+  state.info = info([{ ...LAB }]);
+  await act(async () => root!.render(<ConstructAutoLink />));
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(state.bridge.linkConstructInstance).toHaveBeenCalledTimes(1);
+});
+
+it("blocks a concurrent manual re-link while an automatic re-link is still in flight", async () => {
+  refusedLab();
+  let finishMint!: (value: { ok: true; pairUrl: string; scopes: "administrative" }) => void;
+  state.bridge.linkConstructInstance.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finishMint = resolve;
+      }),
+  );
+  await render();
+  const concurrent = await relinkConstructCredential({
+    bridge: state.bridge,
+    instance: LAB,
+    environmentId: EnvironmentId.make("env-lab"),
+    baseUrl: "https://lab-vm.example.test:5178/",
+    connectPairing: state.connectPairing as never,
+  });
+  expect(concurrent).toEqual({ ok: false, error: "A re-link is already in progress.", interrupted: true });
+  expect(state.bridge.linkConstructInstance).toHaveBeenCalledTimes(1);
+  await act(async () => {
+    finishMint({ ok: true, pairUrl: "https://lab-vm.example.test:5178/pair#token=NEWTOKEN", scopes: "administrative" });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(state.connectPairing).toHaveBeenCalledTimes(1);
 });

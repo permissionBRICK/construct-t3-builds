@@ -2,7 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import type { ConstructInstanceInfo, EnvironmentId } from "@t3tools/contracts";
 import { AsyncResult } from "effect/reactivity";
 import { ArrowUpCircleIcon, LoaderIcon, RefreshCwIcon, ServerCogIcon } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 
 import { requestConfirmDialog } from "~/confirmDialog";
 import { environmentCatalog } from "~/connection/catalog";
@@ -13,7 +13,11 @@ import { useDesktopUpdateState } from "../../state/desktopUpdate";
 import { useEnvironments } from "../../state/environments";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { startConstructUpdate } from "../constructUpdate";
-import { relinkConstructCredential } from "../ConstructAutoLink";
+import {
+  isConstructRelinkRunning,
+  relinkConstructCredential,
+  subscribeConstructRelinkRunning,
+} from "../ConstructAutoLink";
 import { constructPairedRouteUrl, linkConstructInstance } from "../constructInstances.link";
 import {
   constructConnectionAuthFailed,
@@ -235,6 +239,7 @@ function ConstructProviderSectionContent() {
               row={row}
               instance={info.instances.find((instance) => instance.name === row.instanceName) ?? null}
               disabledReason={disabledReason}
+              running={running}
             />
           ))}
         </div>
@@ -255,10 +260,12 @@ function ConstructInstanceRow({
   row,
   instance,
   disabledReason,
+  running,
 }: {
   readonly row: ConstructProviderRow;
   readonly instance: ConstructInstanceInfo | null;
   readonly disabledReason: string | null;
+  readonly running: boolean;
 }) {
   const [isBusy, setIsBusy] = useState(false);
   const detail = getConstructRowDetail(row);
@@ -360,7 +367,7 @@ function ConstructInstanceRow({
           <ConstructRelinkButton
             environmentId={row.id as EnvironmentId}
             instance={instance}
-            disabled={!row.canReprovision || disabledReason !== null}
+            disabled={!row.canReprovision || running}
           />
         ) : null}
         {row.instanceName === null || row.linked ? null : (
@@ -398,7 +405,11 @@ export function ConstructRelinkButton({
   readonly instance: ConstructInstanceInfo;
   readonly disabled: boolean;
 }) {
-  const [isBusy, setIsBusy] = useState(false);
+  const isBusy = useSyncExternalStore(
+    subscribeConstructRelinkRunning,
+    () => isConstructRelinkRunning(instance.name),
+    () => false,
+  );
   const connectPairing = useAtomCommand(connectPairingAtom, { reportFailure: false });
   const { environments } = useEnvironments();
   const connection = AsyncResult.getOrElse(
@@ -406,10 +417,12 @@ export function ConstructRelinkButton({
     () => null,
   );
   const authFailed = constructConnectionAuthFailed(connection);
+  const environment = environments.find((entry) => String(entry.environmentId) === String(environmentId));
+  const baseUrl = environment === undefined ? null : constructPairedRouteUrl(environment.entry);
 
   const relink = useCallback(async () => {
     const bridge = window.desktopBridge;
-    if (!bridge || isBusy) return;
+    if (!bridge || isConstructRelinkRunning(instance.name)) return;
     const fail = (description: string) =>
       toastManager.add(
         stackedThreadToast({ type: "error", title: `Could not re-link ${instance.name}`, description }),
@@ -418,38 +431,31 @@ export function ConstructRelinkButton({
       fail("Pair the VM from the Construct panel instead.");
       return;
     }
-    const environment = environments.find((entry) => String(entry.environmentId) === String(environmentId));
-    const baseUrl = environment === undefined ? null : constructPairedRouteUrl(environment.entry);
     if (baseUrl === null) {
       fail("This connection has no paired address to renew. Pair again from Settings → Connections.");
       return;
     }
-    setIsBusy(true);
-    try {
-      const outcome = await relinkConstructCredential({
-        bridge,
-        instance,
-        environmentId,
-        baseUrl,
-        connectPairing,
-      });
-      if (outcome.ok) {
-        toastManager.add(
-          stackedThreadToast({
-            type: "success",
-            title: `Re-linked ${instance.name}`,
-            description: "This app paired with the VM again.",
-          }),
-        );
-      } else if (!outcome.interrupted) {
-        fail(outcome.error);
-      }
-    } finally {
-      setIsBusy(false);
+    const outcome = await relinkConstructCredential({
+      bridge,
+      instance,
+      environmentId,
+      baseUrl,
+      connectPairing,
+    });
+    if (outcome.ok) {
+      toastManager.add(
+        stackedThreadToast({
+          type: "success",
+          title: `Re-linked ${instance.name}`,
+          description: "This app paired with the VM again.",
+        }),
+      );
+    } else if (!outcome.interrupted) {
+      fail(outcome.error);
     }
-  }, [connectPairing, environmentId, environments, instance, isBusy]);
+  }, [baseUrl, connectPairing, environmentId, instance]);
 
-  if (!authFailed) return null;
+  if (!authFailed || baseUrl === null) return null;
   return (
     <Button
       type="button"

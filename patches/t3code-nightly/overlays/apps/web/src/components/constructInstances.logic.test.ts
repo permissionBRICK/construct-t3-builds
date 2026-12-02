@@ -639,10 +639,15 @@ describe("planConstructAuthRelink", () => {
   const none = new Set<string>();
   const untried = new Map<string, string>();
 
-  it("knows T3's refused credential from its blocked connection state", () => {
-    const refused = { phase: "blocked", lastFailure: { reason: "authentication" } };
+  it("knows T3's refused direct credential from its blocked connection state", () => {
+    const refused = { phase: "blocked", lastFailure: { reason: "authentication", hop: "server", via: "direct" } };
     assert.isTrue(constructConnectionAuthFailed(refused));
-    assert.isFalse(constructConnectionAuthFailed({ phase: "blocked", lastFailure: { reason: "configuration" } }));
+    assert.isTrue(constructConnectionAuthFailed({ phase: "blocked", lastFailure: { reason: "authentication", hop: "server" } }));
+    assert.isFalse(constructConnectionAuthFailed({ phase: "blocked", lastFailure: { reason: "authentication", hop: "device" } }));
+    assert.isFalse(constructConnectionAuthFailed({ phase: "blocked", lastFailure: { reason: "authentication", hop: "relay" } }));
+    assert.isFalse(constructConnectionAuthFailed({ phase: "blocked", lastFailure: { reason: "authentication", hop: "server", via: "relay" } }));
+    assert.isFalse(constructConnectionAuthFailed({ phase: "blocked", lastFailure: { reason: "authentication" } }));
+    assert.isFalse(constructConnectionAuthFailed({ phase: "blocked", lastFailure: { reason: "configuration", hop: "server" } }));
     assert.isFalse(constructConnectionAuthFailed({ phase: "backoff", lastFailure: { reason: "network" } }));
     assert.isFalse(constructConnectionAuthFailed({ phase: "connected", lastFailure: null }));
     assert.isFalse(constructConnectionAuthFailed(null));
