@@ -639,8 +639,8 @@
     },
     {
       "path": "apps/web/src/components/sidebar/SidebarUpdatePill.tsx",
-      "find": "(idleTooltip?.title ?? gt(\"Check for updates\"))",
-      "replace": "state?.construct && !idleTooltip?.detail\n          ? getConstructIdleTooltip(state.construct)\n          : (idleTooltip?.title ?? gt(\"Check for updates\"))"
+      "find": "(idleTooltip?.title ?? gt`Check for updates`)",
+      "replace": "state?.construct && !idleTooltip?.detail\n          ? getConstructIdleTooltip(state.construct)\n          : (idleTooltip?.title ?? gt`Check for updates`)"
     },
     {
       "path": "apps/web/src/components/sidebar/SidebarUpdatePill.tsx",
@@ -656,8 +656,8 @@
     },
     {
       "path": "apps/web/src/components/sidebar/SidebarUpdatePill.tsx",
-      "find": "if (!isElectron && !runsEverything && !isRunningEverything) return null;",
-      "replace": "if (!isElectron && state?.construct === undefined && !runsEverything && !isRunningEverything) return null;"
+      "find": "if (isElectron ||",
+      "replace": "if (isElectron || state?.construct !== undefined ||"
     },
     {
       "path": "apps/web/src/routes/__root.tsx",

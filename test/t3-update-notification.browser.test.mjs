@@ -43,10 +43,11 @@ const mocks = {
 const result = await build({
   stdin: {contents: `import {createRoot} from 'react-dom/client';
     import {initializeI18n} from ${JSON.stringify(resolve(source, 'apps/web/src/i18n/initializeI18n.ts'))};
+    import {GTProvider} from 'gt-react';
     import {SidebarUpdatePill} from ${JSON.stringify(resolve(source, 'apps/web/src/components/sidebar/SidebarUpdatePill.tsx'))};
     initializeI18n(() => {});
     const root=createRoot(document.getElementById('root'));
-    window.render=()=>root.render(<SidebarUpdatePill />);`, loader:'tsx', resolveDir:resolve(source, 'apps/web')},
+    window.render=()=>root.render(<GTProvider locale="en"><SidebarUpdatePill /></GTProvider>);`, loader:'tsx', resolveDir:resolve(source, 'apps/web')},
   bundle:true,write:false,format:'iife',platform:'browser',jsx:'automatic',
   define:{'process.env.NODE_ENV':'"development"','import.meta.env':'{}'},
   plugins:[viteSuffixStubs,{name:'fixtures',setup(b){
