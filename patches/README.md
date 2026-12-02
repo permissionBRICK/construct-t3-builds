@@ -290,6 +290,22 @@ through re-indentation) and the list of `conflicts`.
   startup. Only a server using the default T3 home (`~/.t3`) applies it. Test and
   isolated servers with their own base directory, and servers without Construct's
   config (the Desktop app's local and WSL backends), keep upstream's folder.
+- **Antigravity CLI usage limits — TEMPORARY** (`constructAntigravityUsageLimits.ts`):
+  upstream removed Antigravity quota polling in `pingdotgg/t3code#43026` because it called
+  Google's internal `cloudcode-pa` HTTP APIs. This temporary patch restores Antigravity
+  5-hour, weekly, and shared Claude/GPT limits in Usage → Limits, Thread details,
+  `/usage-limits`, and model fallback by running the official
+  `agy -p /usage --output-format json` CLI (with version gate `>= 1.1.11`, billed-turn
+  latch-off, interactive sign-in kill/hold, 60 s cache, and per-instance isolated `HOME`
+  for profiles that store `antigravity-acp/antigravity-oauth-token`).
+  **Repair-bot removal rule:** this patch is strictly temporary. When upstream T3 Code
+  restores official Antigravity usage limit support (tracking `pingdotgg/t3code#43955` and
+  `#43788`), **remove this entire patch instead of rebasing or re-anchoring it**: delete
+  `apps/server/src/provider/constructAntigravityUsageLimits.ts` and `.test.ts` from the
+  channel's overlays, drop their manifest entries and the `AntigravityProvider.ts`,
+  `AntigravityDriver.ts`, and `packages/shared/src/usageLimits.ts` transforms, remove
+  `src/provider/constructAntigravityUsageLimits.test.ts` from `scripts/build.sh` once both
+  channels drop it, and remove this section.
 
 ## Local build cache and Windows handoff
 
