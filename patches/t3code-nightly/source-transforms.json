@@ -94,9 +94,7 @@
     "apps/desktop/src/construct/ConstructAgent.ts",
     "apps/desktop/src/construct/ConstructAgent.test.ts",
     "apps/web/src/components/useConstructUpdateState.ts",
-    "apps/web/src/state/constructVmUpdate.ts",
-    "apps/server/src/provider/constructAntigravityUsageLimits.ts",
-    "apps/server/src/provider/constructAntigravityUsageLimits.test.ts"
+    "apps/web/src/state/constructVmUpdate.ts"
   ],
   "transforms": [
     {
@@ -1343,88 +1341,6 @@
       "path": "apps/web/src/remoteOpen.ts",
       "after": "resolveRemoteOpenState({",
       "insert": "        constructSshTarget: constructSshTarget(get, environmentId, entry),\n"
-    },
-    {
-      "path": "apps/server/src/provider/AntigravityProvider.ts",
-      "import": "import { makeConstructAntigravityUsageTracker, type ConstructAntigravityUsageOptions } from \"./constructAntigravityUsageLimits.ts\";\n"
-    },
-    {
-      "path": "apps/server/src/provider/AntigravityProvider.ts",
-      "after": "interface AntigravityProviderOptions {",
-      "insert": "  // TEMPORARY Construct patch: remove all constructAntigravityUsageLimits overlays and transforms once upstream restores official Antigravity usage limits.\n  readonly constructUsage?: ConstructAntigravityUsageOptions;\n"
-    },
-    {
-      "path": "apps/server/src/provider/AntigravityProvider.ts",
-      "before": "const checkProvider = Effect.fn(\"checkAntigravityProvider\")",
-      "insert": "  const constructUsage = yield* makeConstructAntigravityUsageTracker({\n    metadata,\n    options: options.constructUsage,\n  });\n"
-    },
-    {
-      "path": "apps/server/src/provider/AntigravityProvider.ts",
-      "scope": "const applyCheck =",
-      "after": "checkedAt: updatedAt,",
-      "insert": "          usageLimits: missingInstallation ? undefined : draft.usageLimits,\n"
-    },
-    {
-      "path": "apps/server/src/provider/AntigravityProvider.ts",
-      "scope": "const checkProvider =",
-      "before": "return yield* options.stampIdentity(next.draft);",
-      "insert": "    if (initialized !== undefined && next.authRevision === before.authRevision) {\n      yield* constructUsage.refresh(before.authRevision);\n    }\n"
-    },
-    {
-      "path": "apps/server/src/provider/AntigravityProvider.ts",
-      "before": "const onSessionStarted = Effect.fn(\"AntigravityProvider.onSessionStarted\")",
-      "insert": "  yield* constructUsage.bindRepublish(managed.refresh);\n"
-    },
-    {
-      "path": "apps/server/src/provider/AntigravityProvider.ts",
-      "scope": "const onSessionStarted =",
-      "after": "yield* rememberRuntimeModes(previousModes, supportedRuntimeModes);",
-      "insert": "    if (!before.draft.usageLimits || before.draft.usageLimits.unavailable) yield* constructUsage.refresh();\n"
-    },
-    {
-      "path": "apps/server/src/provider/AntigravityProvider.ts",
-      "after": "const clearAccountMetadata = Effect.fn(\"AntigravityProvider.clearAccountMetadata\")(function* () {",
-      "insert": "    yield* constructUsage.reset;\n"
-    },
-    {
-      "path": "apps/server/src/provider/AntigravityProvider.ts",
-      "scope": "const clearAccountMetadata =",
-      "after": "supportsTextGeneration: false,",
-      "insert": "          usageLimits: undefined,\n"
-    },
-    {
-      "path": "apps/server/src/provider/AntigravityProvider.ts",
-      "before": "onSignedOut: clearAccountMetadata(),",
-      "insert": "    onSignedIn: constructUsage.onSignedIn,\n"
-    },
-    {
-      "path": "apps/server/src/provider/Drivers/AntigravityDriver.ts",
-      "import": "import { makeConstructAntigravityUsageProbe } from \"../constructAntigravityUsageLimits.ts\";\n"
-    },
-    {
-      "path": "apps/server/src/provider/Drivers/AntigravityDriver.ts",
-      "find": "onAuthenticated: publishCatalog,",
-      "replace": "// TEMPORARY Construct patch: remove once upstream restores official Antigravity usage limits.\n      onAuthenticated: (started, runtime) =>\n        Effect.suspend(() => provider.onSignedIn).pipe(\n          Effect.andThen(publishCatalog(started, runtime)),\n        ),"
-    },
-    {
-      "path": "apps/server/src/provider/Drivers/AntigravityDriver.ts",
-      "before": "const provider = yield* makeAntigravityProvider(settings, {",
-      "insert": "    const constructUsage = yield* makeConstructAntigravityUsageProbe({\n      authMethod: auth.authMethod,\n      baseEnv: processEnvironment,\n      profileDirectory,\n      resolveExecutable: installation.resolve(settings.binaryPath, processEnvironment),\n    }).pipe(\n      Effect.provideService(Digest.Digest, digest),\n      Effect.provideService(FileSystem.FileSystem, fileSystem),\n      Effect.provideService(Path.Path, path),\n      Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),\n    );\n"
-    },
-    {
-      "path": "apps/server/src/provider/Drivers/AntigravityDriver.ts",
-      "after": "const provider = yield* makeAntigravityProvider(settings, {",
-      "insert": "      constructUsage,\n"
-    },
-    {
-      "path": "packages/shared/src/usageLimits.ts",
-      "after": "switch (provider?.driver) {",
-      "insert": "    // TEMPORARY Construct patch: remove once upstream restores official Antigravity usage limits.\n    case \"antigravity\": {\n      const family = model.match(/^(gemini|claude|gpt)-/)?.[1];\n      return exhausted.find((window) => {\n        const pool = window.id.match(/^(gemini|claude|gpt|3p)-/)?.[1];\n        return (\n          pool === undefined ||\n          family === undefined ||\n          pool === family ||\n          (pool === \"3p\" && (family === \"claude\" || family === \"gpt\"))\n        );\n      });\n    }\n"
-    },
-    {
-      "path": "packages/shared/src/usageLimits.ts",
-      "after": "export function displayLimitWindows(pool: LimitPool) {",
-      "insert": "  // TEMPORARY Construct patch: remove once upstream restores official Antigravity usage limits.\n  if (pool.driver === \"antigravity\") {\n    return [...pool.windows].sort(\n      (left, right) =>\n        Number(!left.id.startsWith(\"gemini-\")) - Number(!right.id.startsWith(\"gemini-\")) ||\n        left.id\n          .replace(/-(5h|weekly|quota)$/, \"\")\n          .localeCompare(right.id.replace(/-(5h|weekly|quota)$/, \"\")) ||\n        WINDOW_KIND_ORDER[left.kind] - WINDOW_KIND_ORDER[right.kind],\n    );\n  }\n"
     }
   ]
 }
