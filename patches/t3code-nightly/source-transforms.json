@@ -462,7 +462,7 @@
     },
     {
       "path": "apps/server/src/serverRuntimeStartup.ts",
-      "before": "const baseTarget =",
+      "before": "const target =",
       "insert": "  // The desktop app loads its own UI, so only served modes follow the public\n  // origin a TLS proxy publishes on this server's behalf.\n  const publicBaseUrl = yield* resolvePublicBaseUrlForServing(serverConfig.mode);\n"
     },
     {
@@ -472,7 +472,7 @@
     },
     {
       "path": "apps/server/src/serverRuntimeStartup.ts",
-      "before": "const resolveStartupBrowserTarget =",
+      "before": "const openStartupBrowser =",
       "insert": "/**\n * Resolves `T3CODE_PUBLIC_BASE_URL` for a served runtime, warning instead of\n * silently falling back when it is set to something unusable.\n */\nconst resolvePublicBaseUrlForServing = Effect.fn(\"server.startup.publicBaseUrl\")(function* (\n  mode: ServerConfig.RuntimeMode,\n) {\n  if (mode === \"desktop\") return undefined;\n  const setting = readPublicBaseUrl();\n  if (setting.kind === \"invalid\") {\n    yield* Effect.logWarning(\n      \"Ignoring T3CODE_PUBLIC_BASE_URL: it is not an http(s) URL. Using the bind address instead.\",\n    ).pipe(Effect.annotateLogs({ publicBaseUrl: setting.raw }));\n    return undefined;\n  }\n  return setting.kind === \"ok\" ? setting.origin : undefined;\n});\n\n"
     },
     {

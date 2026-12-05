@@ -207,6 +207,8 @@ export const makeClaudeSpeech = Effect.fn("ConstructClaudeSpeech.make")(function
     prepareModel: Effect.flatMap(usesClaude("model preparation"), (active) =>
       active ? Effect.void : speech.prepareModel,
     ),
+    // Frees a loaded local model's memory, which Claude does not hold.
+    unloadModel: speech.unloadModel,
     transcribe: Effect.fn("ConstructClaudeSpeech.transcribe")(function* (pcmBytes, options) {
       return (yield* usesClaude("transcription"))
         ? yield* transcribeWithClaude(pcmBytes)
