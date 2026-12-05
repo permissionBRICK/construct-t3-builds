@@ -33,12 +33,9 @@ echo ""
 echo "=== T3 overlay + transform inventory ==="
 
 # The inventories target different upstream tags. Their file sets must agree;
-# their contents can differ to match each channel's current APIs. The exception is the
-# temporary Antigravity usage-limits patch: nightly dropped it once its upstream tag
-# restored the limits, while the release inventory keeps it until its tag does too.
-channel_only='^\./apps/server/src/provider/constructAntigravityUsageLimits(\.test)?\.ts$'
-release_files="$(cd "${repo}/patches/t3code-release/overlays" && find . -type f | grep -Ev "${channel_only}" | sort)"
-nightly_files="$(cd "${repo}/patches/t3code-nightly/overlays" && find . -type f | grep -Ev "${channel_only}" | sort)"
+# their contents can differ to match each channel's current APIs.
+release_files="$(cd "${repo}/patches/t3code-release/overlays" && find . -type f | sort)"
+nightly_files="$(cd "${repo}/patches/t3code-nightly/overlays" && find . -type f | sort)"
 ok "the release and nightly inventories carry the same overlay paths" "$([[ "${release_files}" == "${nightly_files}" ]] && echo 0 || echo 1)"
 if [[ "${release_files}" != "${nightly_files}" ]]; then
   comm -3 <(printf '%s\n' "${release_files}") <(printf '%s\n' "${nightly_files}")

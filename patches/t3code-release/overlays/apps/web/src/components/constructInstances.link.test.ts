@@ -1,6 +1,8 @@
 import { assert, describe, it } from "@effect/vitest";
+import { BearerConnectionProfile } from "@t3tools/client-runtime/connection";
 import { EnvironmentId, type ConstructT3LinkInfo } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
+import * as Option from "effect/Option";
 import { AsyncResult } from "effect/reactivity";
 
 import {
@@ -64,14 +66,12 @@ describe("constructPairedRouteUrl", () => {
     const paired = pairedEntry(ENV, "https://t3haus.example.net:8443/");
     const t3Connect = {
       ...paired,
-      profile: {
-        ...paired.profile,
-        value:
-          paired.profile._tag === "Some"
-            ? { ...paired.profile.value, authorization: "t3-connect" as const }
-            : undefined,
-      },
-    } as typeof paired;
+      profile: Option.map(paired.profile, (profile) =>
+        profile._tag === "BearerConnectionProfile"
+          ? new BearerConnectionProfile({ ...profile, authorization: "t3-connect" })
+          : profile,
+      ),
+    };
     assert.isNull(constructPairedRouteUrl(t3Connect));
   });
 });

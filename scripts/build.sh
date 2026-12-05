@@ -26,7 +26,6 @@ source_dir="$(dirname "$(dirname "$(dirname "$(dirname "$(readlink -f "$work/t3"
 # upstream can break their harness independently of the patch.
 (cd "$source_dir/apps/web" && "$source_dir/node_modules/.bin/vp" test run --project unit src/voice src/state/constructSessionRenewal.logic.test.ts)
 server_overlay_tests=(src/voiceInput.test.ts src/speech/constructClaudeSpeech.test.ts src/environment/ServerEnvironment.test.ts src/constructSessionRenewal.test.ts src/constructAutoApproval.test.ts src/constructProjectsRoot.test.ts)
-[[ -f "$source_dir/apps/server/src/provider/constructAntigravityUsageLimits.test.ts" ]] && server_overlay_tests+=(src/provider/constructAntigravityUsageLimits.test.ts)
 (cd "$source_dir/apps/server" && "$source_dir/node_modules/.bin/vp" test run "${server_overlay_tests[@]}")
 (cd "$source_dir/packages/client-runtime" && "$source_dir/node_modules/.bin/vp" test run src/connection/constructSessionRenewal.test.ts)
 node "$publisher/scripts/package-linux.mjs" "$source_dir" "$work/linux-runtime" "$(command -v node)"

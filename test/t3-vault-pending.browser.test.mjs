@@ -67,9 +67,11 @@ const result = await build({
     import {initializeI18n} from ${JSON.stringify(path.join(web, 'i18n/initializeI18n.ts'))};
     import {ToastProvider} from ${JSON.stringify(path.join(web, 'components/ui/toast.tsx'))};
     import {ConstructVaultPendingNotification} from ${JSON.stringify(component)};
-    // The app initializes GT at startup; T3's toast UI reads it while rendering.
+    import {GTProvider} from 'gt-react';
+    // The app initializes GT at startup; T3's toast UI reads it while rendering, and
+    // gt-react 12 throws when it is read outside a <GTProvider>.
     initializeI18n(() => {});
-    window.render=()=>createRoot(document.getElementById('root')).render(<ToastProvider><ConstructVaultPendingNotification /></ToastProvider>);`,
+    window.render=()=>createRoot(document.getElementById('root')).render(<GTProvider locale="en"><ToastProvider><ConstructVaultPendingNotification /></ToastProvider></GTProvider>);`,
   loader: 'tsx', resolveDir: root},
   bundle: true, write: false, format: 'iife', platform: 'browser', jsx: 'automatic',
   define: {'process.env.NODE_ENV': '"development"', 'import.meta.env': '{}'},
