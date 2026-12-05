@@ -89,6 +89,7 @@ function setup(input: { readonly selected: string; readonly installed: ReadonlyA
         if (replace) settings = { ...settings, speechModelId: OTHER };
       }).pipe(Effect.andThen(list)),
     prepareModel: Effect.sync(() => void calls.push("prepare")),
+    unloadModel: () => Effect.sync(() => void calls.push("unload")),
     transcribe: () => Effect.sync(() => (calls.push("local transcribe"), "local text")),
     startStream: () =>
       Effect.sync(() => {
@@ -170,6 +171,8 @@ it.effect("lists Claude as an installed model that replaces T3's selection while
     });
     yield* speech.prepareModel;
     expect(fixture.calls).toEqual([]);
+    yield* speech.unloadModel();
+    expect(fixture.calls).toEqual(["unload"]);
 
     expect(active(yield* speech.selectModel(LOCAL))).toEqual([LOCAL]);
     expect(modelIdOf(yield* speech.status)).toBe(LOCAL);
