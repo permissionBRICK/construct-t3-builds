@@ -394,31 +394,31 @@
     {
       "path": "apps/server/src/environment/ServerEnvironment.ts",
       "after": "capabilities: {",
-      "scope": "const descriptor",
+      "scope": "const baseDescriptor",
       "insert": "      voiceInput: constructVoiceInputEnabled(\n        (yield* HostProcess.Environment).CONSTRUCT_T3_VOICE_INPUT,\n        serverConfig.mode,\n      ),\n      voiceInputClientAudio: true,\n      voiceInputDefault: (yield* HostProcess.Environment).CONSTRUCT_T3_VOICE_INPUT === \"true\",\n      voiceInputSpeechModel: constructVoiceInputEnabled(\n        (yield* HostProcess.Environment).CONSTRUCT_T3_VOICE_INPUT,\n        serverConfig.mode,\n      ),\n"
     },
     {
       "path": "apps/server/src/environment/ServerEnvironment.ts",
       "after": "capabilities: {",
-      "scope": "const descriptor",
+      "scope": "const baseDescriptor",
       "insert": "      constructDiskSpace: true,\n"
     },
     {
       "path": "apps/server/src/environment/ServerEnvironment.ts",
       "after": "capabilities: {",
-      "scope": "const descriptor",
+      "scope": "const baseDescriptor",
       "insert": "      constructVaultPending: true,\n"
     },
     {
       "path": "apps/server/src/environment/ServerEnvironment.ts",
       "after": "capabilities: {",
-      "scope": "const descriptor",
+      "scope": "const baseDescriptor",
       "insert": "      constructVmUpdate: true,\n"
     },
     {
       "path": "apps/server/src/environment/ServerEnvironment.ts",
       "after": "capabilities: {",
-      "scope": "const descriptor",
+      "scope": "const baseDescriptor",
       "insert": "      constructOmniloop: true,\n"
     },
     {
@@ -881,6 +881,11 @@
       "insert": "  // Construct: Claude Code's live transcription, streamed through this environment.\n  Schema.Struct({ kind: Schema.Literal(\"claude-code\"), environmentId: EnvironmentId }),\n"
     },
     {
+      "path": "apps/mobile-nitro/src/features/settings/VoiceScreens.tsx",
+      "find": "readonly activeKind: \"environment\" | \"cloud\"",
+      "replace": "readonly activeKind: \"environment\" | \"cloud\" | \"claude-code\""
+    },
+    {
       "path": "apps/desktop/src/ipc/channels.ts",
       "after": "UPDATE_CHECK_CHANNEL =",
       "insert": "// Construct-built builds only (B14, plan section 4.12): reprovision ONE named\n// instance, for the Providers row that is about it. The host-wide download/update\n// channel stays exactly what it was.\nexport const CONSTRUCT_REPROVISION_INSTANCE_CHANNEL = \"desktop:construct-reprovision-instance\";\n"
@@ -1171,7 +1176,7 @@
     {
       "path": "apps/server/src/environment/ServerEnvironment.test.ts",
       "before": "it.effect(\"persists the environment id across service restarts\", () =>",
-      "insert": "  it.effect(\"enables local Desktop voice without VM configuration and preserves the remote flag\", () =>\n    Effect.gen(function* () {\n      const fileSystem = yield* FileSystem.FileSystem;\n      const baseDir = yield* fileSystem.makeTempDirectoryScoped({\n        prefix: \"t3-local-voice-test-\",\n      });\n      const serverConfig = yield* makeServerConfig(baseDir);\n      yield* fileSystem.makeDirectory(serverConfig.stateDir, { recursive: true });\n      for (const mode of [\"desktop\", \"web\"] as const) {\n        for (const flag of [undefined, \"true\", \"false\"]) {\n          const descriptor = yield* Effect.gen(function* () {\n            const environment = yield* ServerEnvironment.ServerEnvironment;\n            return yield* environment.getDescriptor;\n          }).pipe(\n            Effect.provide(\n              ServerEnvironment.layer.pipe(\n                Layer.provide(ServerSecretStore.layer),\n                Layer.provide(ServerConfig.layer({ ...serverConfig, mode })),\n              ),\n            ),\n            Effect.provideService(\n              HostProcess.Environment,\n              flag === undefined ? {} : { CONSTRUCT_T3_VOICE_INPUT: flag },\n            ),\n          );\n          const expected = mode === \"desktop\" ? flag !== \"false\" : flag === \"true\";\n          expect(descriptor.capabilities.voiceInput, `${mode}, flag=${flag}`).toBe(expected);\n          expect(descriptor.capabilities.voiceInputClientAudio).toBe(true);\n          expect(descriptor.capabilities.voiceInputDefault).toBe(flag === \"true\");\n          expect(descriptor.capabilities.voiceInputSpeechModel).toBe(expected);\n        }\n      }\n    }),\n  );\n\n",
+      "insert": "  it.effect(\"enables local Desktop voice without VM configuration and preserves the remote flag\", () =>\n    Effect.gen(function* () {\n      const fileSystem = yield* FileSystem.FileSystem;\n      const baseDir = yield* fileSystem.makeTempDirectoryScoped({\n        prefix: \"t3-local-voice-test-\",\n      });\n      const serverConfig = yield* makeServerConfig(baseDir);\n      yield* fileSystem.makeDirectory(serverConfig.stateDir, { recursive: true });\n      for (const mode of [\"desktop\", \"web\"] as const) {\n        for (const flag of [undefined, \"true\", \"false\"]) {\n          const descriptor = yield* Effect.gen(function* () {\n            const environment = yield* ServerEnvironment.ServerEnvironment;\n            return yield* environment.getDescriptor;\n          }).pipe(\n            Effect.provide(\n              ServerEnvironment.layer.pipe(\n                Layer.provide(ServerSecretStore.layer),\n                Layer.provide(ServerSettings.layerTest()),\n                Layer.provide(ServerConfig.layer({ ...serverConfig, mode })),\n              ),\n            ),\n            Effect.provideService(\n              HostProcess.Environment,\n              flag === undefined ? {} : { CONSTRUCT_T3_VOICE_INPUT: flag },\n            ),\n          );\n          const expected = mode === \"desktop\" ? flag !== \"false\" : flag === \"true\";\n          expect(descriptor.capabilities.voiceInput, `${mode}, flag=${flag}`).toBe(expected);\n          expect(descriptor.capabilities.voiceInputClientAudio).toBe(true);\n          expect(descriptor.capabilities.voiceInputDefault).toBe(flag === \"true\");\n          expect(descriptor.capabilities.voiceInputSpeechModel).toBe(expected);\n        }\n      }\n    }),\n  );\n\n",
       "optional": true
     },
     {
