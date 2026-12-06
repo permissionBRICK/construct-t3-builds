@@ -1098,7 +1098,7 @@
     {
       "path": "apps/server/src/bin.ts",
       "after": "import { isEntrypoint } from \"./entrypoint.ts\";",
-      "insert": "\n/**\n * Construct builds the Codex capacity retry and the OpenCode monitor into this server.\n * Its runtime patchers read only this entry bundle and leave it unchanged on these markers:\n * __T3PARK source__ __CONSTRUCT_T3_OPENCODE_MONITOR source__\n */\n"
+      "insert": "\n/*!\n * Construct builds the Codex capacity retry and the OpenCode monitor into this server.\n * Its runtime patchers read only this entry bundle and leave it unchanged on these markers\n * (a legal comment, so the minified bundle keeps it):\n * __T3PARK source__ __CONSTRUCT_T3_OPENCODE_MONITOR source__\n */\n"
     },
     {
       "path": "apps/desktop/src/electron/ElectronProtocol.ts",

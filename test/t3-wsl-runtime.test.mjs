@@ -41,8 +41,9 @@ try {
   console.log('PASS the embedded WSL runtime installs with upstream\'s script and its t3 starts');
 
   const executable = readFileSync(join(runtime, 't3'));
-  for (const code of ['__T3PARK source__', '__CONSTRUCT_T3_OPENCODE_MONITOR source__', '"voiceInput.start"',
-    '"voiceInput.audio"', '"voiceInput.stop"', '"construct.diskSpace"', '"construct.vaultPending"', '"/construct/session/renew"']) {
+  // The bundle is minified, which picks its own string quotes: match the names alone.
+  for (const code of ['__T3PARK source__', '__CONSTRUCT_T3_OPENCODE_MONITOR source__', 'voiceInput.start',
+    'voiceInput.audio', 'voiceInput.stop', 'construct.diskSpace', 'construct.vaultPending', '/construct/session/renew']) {
     assert.ok(executable.includes(code), `the WSL t3 executable lacks Construct's ${code}`);
   }
   console.log('PASS the WSL t3 executable contains the patched Construct server');
