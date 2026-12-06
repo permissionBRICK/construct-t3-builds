@@ -1319,7 +1319,7 @@
     },
     {
       "path": "packages/shared/src/keybindings.ts",
-      "after": "const DEFAULT_KEYBINDINGS",
+      "after": "const DEFAULT_KEYBINDINGS:",
       "insert": "  { key: \"alt+q\", command: \"composer.dictation\", when: \"!terminalFocus\" },\n"
     },
     {
