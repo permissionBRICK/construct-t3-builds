@@ -394,31 +394,31 @@
     {
       "path": "apps/server/src/environment/ServerEnvironment.ts",
       "after": "capabilities: {",
-      "scope": "const descriptor",
+      "scope": "const baseDescriptor",
       "insert": "      voiceInput: constructVoiceInputEnabled(\n        (yield* HostProcess.Environment).CONSTRUCT_T3_VOICE_INPUT,\n        serverConfig.mode,\n      ),\n      voiceInputClientAudio: true,\n      voiceInputDefault: (yield* HostProcess.Environment).CONSTRUCT_T3_VOICE_INPUT === \"true\",\n      voiceInputSpeechModel: constructVoiceInputEnabled(\n        (yield* HostProcess.Environment).CONSTRUCT_T3_VOICE_INPUT,\n        serverConfig.mode,\n      ),\n"
     },
     {
       "path": "apps/server/src/environment/ServerEnvironment.ts",
       "after": "capabilities: {",
-      "scope": "const descriptor",
+      "scope": "const baseDescriptor",
       "insert": "      constructDiskSpace: true,\n"
     },
     {
       "path": "apps/server/src/environment/ServerEnvironment.ts",
       "after": "capabilities: {",
-      "scope": "const descriptor",
+      "scope": "const baseDescriptor",
       "insert": "      constructVaultPending: true,\n"
     },
     {
       "path": "apps/server/src/environment/ServerEnvironment.ts",
       "after": "capabilities: {",
-      "scope": "const descriptor",
+      "scope": "const baseDescriptor",
       "insert": "      constructVmUpdate: true,\n"
     },
     {
       "path": "apps/server/src/environment/ServerEnvironment.ts",
       "after": "capabilities: {",
-      "scope": "const descriptor",
+      "scope": "const baseDescriptor",
       "insert": "      constructOmniloop: true,\n"
     },
     {
@@ -1093,7 +1093,7 @@
     {
       "path": "apps/server/src/bin.ts",
       "after": "import { isEntrypoint } from \"./entrypoint.ts\";",
-      "insert": "\n/**\n * Construct builds the Codex capacity retry and the OpenCode monitor into this server.\n * Its runtime patchers read only this entry bundle and leave it unchanged on these markers:\n * __T3PARK source__ __CONSTRUCT_T3_OPENCODE_MONITOR source__\n */\n"
+      "insert": "\n/*!\n * Construct builds the Codex capacity retry and the OpenCode monitor into this server.\n * Its runtime patchers read only this entry bundle and leave it unchanged on these markers\n * (a legal comment, so the minified bundle keeps it):\n * __T3PARK source__ __CONSTRUCT_T3_OPENCODE_MONITOR source__\n */\n"
     },
     {
       "path": "apps/desktop/src/electron/ElectronProtocol.ts",
@@ -1176,7 +1176,7 @@
     {
       "path": "apps/server/src/environment/ServerEnvironment.test.ts",
       "before": "it.effect(\"persists the environment id across service restarts\", () =>",
-      "insert": "  it.effect(\"enables local Desktop voice without VM configuration and preserves the remote flag\", () =>\n    Effect.gen(function* () {\n      const fileSystem = yield* FileSystem.FileSystem;\n      const baseDir = yield* fileSystem.makeTempDirectoryScoped({\n        prefix: \"t3-local-voice-test-\",\n      });\n      const serverConfig = yield* makeServerConfig(baseDir);\n      yield* fileSystem.makeDirectory(serverConfig.stateDir, { recursive: true });\n      for (const mode of [\"desktop\", \"web\"] as const) {\n        for (const flag of [undefined, \"true\", \"false\"]) {\n          const descriptor = yield* Effect.gen(function* () {\n            const environment = yield* ServerEnvironment.ServerEnvironment;\n            return yield* environment.getDescriptor;\n          }).pipe(\n            Effect.provide(\n              ServerEnvironment.layer.pipe(\n                Layer.provide(ServerSecretStore.layer),\n                Layer.provide(ServerConfig.layer({ ...serverConfig, mode })),\n              ),\n            ),\n            Effect.provideService(\n              HostProcess.Environment,\n              flag === undefined ? {} : { CONSTRUCT_T3_VOICE_INPUT: flag },\n            ),\n          );\n          const expected = mode === \"desktop\" ? flag !== \"false\" : flag === \"true\";\n          expect(descriptor.capabilities.voiceInput, `${mode}, flag=${flag}`).toBe(expected);\n          expect(descriptor.capabilities.voiceInputClientAudio).toBe(true);\n          expect(descriptor.capabilities.voiceInputDefault).toBe(flag === \"true\");\n          expect(descriptor.capabilities.voiceInputSpeechModel).toBe(expected);\n        }\n      }\n    }),\n  );\n\n",
+      "insert": "  it.effect(\"enables local Desktop voice without VM configuration and preserves the remote flag\", () =>\n    Effect.gen(function* () {\n      const fileSystem = yield* FileSystem.FileSystem;\n      const baseDir = yield* fileSystem.makeTempDirectoryScoped({\n        prefix: \"t3-local-voice-test-\",\n      });\n      const serverConfig = yield* makeServerConfig(baseDir);\n      yield* fileSystem.makeDirectory(serverConfig.stateDir, { recursive: true });\n      for (const mode of [\"desktop\", \"web\"] as const) {\n        for (const flag of [undefined, \"true\", \"false\"]) {\n          const descriptor = yield* Effect.gen(function* () {\n            const environment = yield* ServerEnvironment.ServerEnvironment;\n            return yield* environment.getDescriptor;\n          }).pipe(\n            Effect.provide(\n              ServerEnvironment.layer.pipe(\n                Layer.provide(ServerSecretStore.layer),\n                Layer.provide(ServerSettings.layerTest()),\n                Layer.provide(ServerConfig.layer({ ...serverConfig, mode })),\n              ),\n            ),\n            Effect.provideService(\n              HostProcess.Environment,\n              flag === undefined ? {} : { CONSTRUCT_T3_VOICE_INPUT: flag },\n            ),\n          );\n          const expected = mode === \"desktop\" ? flag !== \"false\" : flag === \"true\";\n          expect(descriptor.capabilities.voiceInput, `${mode}, flag=${flag}`).toBe(expected);\n          expect(descriptor.capabilities.voiceInputClientAudio).toBe(true);\n          expect(descriptor.capabilities.voiceInputDefault).toBe(flag === \"true\");\n          expect(descriptor.capabilities.voiceInputSpeechModel).toBe(expected);\n        }\n      }\n    }),\n  );\n\n",
       "optional": true
     },
     {
@@ -1319,7 +1319,7 @@
     },
     {
       "path": "packages/shared/src/keybindings.ts",
-      "after": "const DEFAULT_KEYBINDINGS",
+      "after": "const DEFAULT_KEYBINDINGS:",
       "insert": "  { key: \"alt+q\", command: \"composer.dictation\", when: \"!terminalFocus\" },\n"
     },
     {
