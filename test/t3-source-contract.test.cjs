@@ -54,7 +54,7 @@ for (const channel of ["release", "nightly"]) {
   ok(`voice input (${channel}): ChatComposer takes its speech input from Construct's wrapper and lends it the draft`,
     ["apps/web/src/voice/useConstructVoiceInput.tsx", "apps/web/src/voice/constructSpeechInput.ts", "apps/web/src/voice/useClaudeVoiceDestination.tsx"]
       .every((overlay) => manifest.overlays.includes(overlay)) && composer.length === 2 &&
-    composer.some((t) => t.replace === 'import { useEnvironmentSpeechInput } from "../../voice/constructSpeechInput";') &&
+    composer.some((t) => t.replace?.endsWith('from "../../voice/constructSpeechInput";')) &&
     composer.some((t) => t.after === "const speechInput = useEnvironmentSpeechInput({" &&
       /construct: \{[^]*promptRef,[^]*applyPromptReplacement: applyPromptReplacementStable,/.test(t.insert)));
   ok(`voice input (${channel}): the live Claude session replaces T3's recorder only while the environment's model is Claude`,

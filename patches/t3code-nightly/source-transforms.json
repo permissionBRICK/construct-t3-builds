@@ -549,8 +549,8 @@
     },
     {
       "path": "apps/web/src/components/chat/ChatComposer.tsx",
-      "find": "import { useEnvironmentSpeechInput } from \"../../speech/useEnvironmentSpeechInput\";",
-      "replace": "import { useEnvironmentSpeechInput } from \"../../voice/constructSpeechInput\";"
+      "find": "from \"../../speech/useEnvironmentSpeechInput\";",
+      "replace": "from \"../../voice/constructSpeechInput\";"
     },
     {
       "path": "apps/web/src/components/chat/ChatComposer.tsx",

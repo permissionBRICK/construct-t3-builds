@@ -13,6 +13,8 @@ import { claudeVoiceRoute } from "./claudeVoiceDestination";
 import { useClaudeVoiceChoice } from "./useClaudeVoiceDestination";
 import { useConstructVoiceInput, type ConstructComposerAccess } from "./useConstructVoiceInput";
 
+export type { VoiceInputPersistentDraft } from "../speech/useEnvironmentSpeechInput";
+
 type SpeechInput = ReturnType<typeof useT3SpeechInput>;
 
 export function useEnvironmentSpeechInput(
