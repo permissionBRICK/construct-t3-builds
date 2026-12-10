@@ -68,6 +68,8 @@ export interface ClaudeSpeechInput {
   readonly start: () => Promise<void>;
   readonly stop: () => Promise<void>;
   readonly cancel: () => void;
+  /** Controls the session running now later, even once the editor shows another draft. */
+  readonly bindRecording: () => { stop(): Promise<void>; cancel(): void };
   /** Stops recording and calls `submit` once the final transcript is in the draft. */
   readonly submitAfterDictation: (submit: (text: string) => void) => void;
 }
@@ -461,6 +463,18 @@ export function useConstructVoiceInput(
 
   const start = useStableCallback(async () => startVoiceRecording());
   const stop = useStableCallback(async () => stopVoiceRecording());
+  const bindRecording = useStableCallback(() => {
+    const bound = voiceInsertionRef.current;
+    const owns = () => bound !== null && voiceInsertionRef.current === bound;
+    return {
+      stop: async () => {
+        if (owns()) stopVoiceRecording();
+      },
+      cancel: () => {
+        if (owns()) cancelVoiceRecording();
+      },
+    };
+  });
 
   if (!environmentId) return null;
   return {
@@ -475,6 +489,7 @@ export function useConstructVoiceInput(
     start,
     stop,
     cancel: cancelVoiceRecording,
+    bindRecording,
     submitAfterDictation,
   };
 }

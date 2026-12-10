@@ -70,6 +70,7 @@ vi.mock("../speech/useEnvironmentSpeechInput", async () => {
         },
         submitAfterDictation: () => {},
         stop: async () => {},
+        bindRecording: () => ({ stop: async () => {}, cancel: () => {} }),
         cancel: () => {},
         skipPostProcessing: () => {},
       };
