@@ -657,8 +657,8 @@
     },
     {
       "path": "apps/web/src/components/sidebar/SidebarUpdatePill.tsx",
-      "find": "if (isElectron ||",
-      "replace": "if (isElectron || state?.construct !== undefined ||"
+      "find": "if (canShowIdleDesktopUpdate ||",
+      "replace": "if (canShowIdleDesktopUpdate || state?.construct !== undefined ||"
     },
     {
       "path": "apps/web/src/routes/__root.tsx",
