@@ -549,8 +549,8 @@
     },
     {
       "path": "apps/web/src/components/chat/ChatComposer.tsx",
-      "find": "import { useEnvironmentSpeechInput } from \"../../speech/useEnvironmentSpeechInput\";",
-      "replace": "import { useEnvironmentSpeechInput } from \"../../voice/constructSpeechInput\";"
+      "find": "from \"../../speech/useEnvironmentSpeechInput\";",
+      "replace": "from \"../../voice/constructSpeechInput\";"
     },
     {
       "path": "apps/web/src/components/chat/ChatComposer.tsx",
@@ -657,8 +657,8 @@
     },
     {
       "path": "apps/web/src/components/sidebar/SidebarUpdatePill.tsx",
-      "find": "if (isElectron ||",
-      "replace": "if (isElectron || state?.construct !== undefined ||"
+      "find": "if (canShowIdleDesktopUpdate ||",
+      "replace": "if (canShowIdleDesktopUpdate || state?.construct !== undefined ||"
     },
     {
       "path": "apps/web/src/routes/__root.tsx",

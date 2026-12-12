@@ -33,7 +33,7 @@ const mocks = {
   './updateEverythingRun': 'export const useUpdateEverythingRun=()=>null; export const saveUpdateEverythingResult=()=>{}; export const clearSavedUpdateEverythingResult=()=>{};',
   './useUpdateEverything': 'export const useUpdateEverything=()=>({hasUpdates:false,summary:"",version:null,providerCount:0,rows:[],restarts:[],run:async()=>{}});',
   '../ui/sidebar': 'import {createElement} from "react"; export const SidebarMenuItem=({children})=>createElement("div",null,children);',
-  '@t3tools/client-runtime/state/runtime': 'export const settlePromise=async f=>({_tag:"Success",value:await f()}); export const squashAtomCommandFailure=x=>x;',
+  '@t3tools/client-runtime/state/runtime': 'export const settlePromise=async f=>({_tag:"Success",value:await f()}); export const squashAtomCommandFailure=x=>x; export const isAtomCommandInterrupted=()=>false;',
   '../state/environments': 'export const useEnvironments=()=>({environments:window.environments}); export const usePrimaryEnvironmentId=()=>window.primary;',
   '../state/entities': 'export const useServerConfigs=()=>window.serverConfigs;',
   '../state/use-atom-command': 'export const useAtomCommand=command=>value=>window.commands[command.label](value);',
