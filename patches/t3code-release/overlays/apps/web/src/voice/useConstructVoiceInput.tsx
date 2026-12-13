@@ -27,6 +27,11 @@ import {
   startClientAudioCapture,
   type ClientAudioCapture,
 } from "./clientAudioCapture";
+import {
+  clearConstructVoiceLevel,
+  pushConstructVoiceLevel,
+  startConstructVoiceLevel,
+} from "./constructVoiceLevel";
 import { createVoiceAudioSender, type VoiceAudioSender } from "./voiceAudioSender";
 import { canReconnectVoiceInput, describeVoiceInputFailure } from "./voiceInputFailure";
 import { recoverVoiceSubscription } from "./voiceSessionRecovery";
@@ -102,6 +107,7 @@ function releaseVoiceCapture(insertion: VoiceInsertionState | null): void {
   insertion.capture = null;
   insertion.sender?.stop();
   insertion.sender = null;
+  clearConstructVoiceLevel(insertion.sessionId);
 }
 
 /**
@@ -259,6 +265,7 @@ export function useConstructVoiceInput(
       stopRequested: false,
     };
     voiceInsertionRef.current = insertion;
+    startConstructVoiceLevel(sessionId, ownerKey);
     setPhase("preparing");
     setVoiceLevel(0);
     // Recording once the microphone delivers audio. The sender keeps it until the server's
@@ -305,6 +312,7 @@ export function useConstructVoiceInput(
         onLevel: (level) => {
           if (voiceInsertionRef.current !== insertion) return;
           setVoiceLevel(level);
+          if (!insertion.stopRequested) pushConstructVoiceLevel(sessionId, level);
         },
         onError: failRecording,
       });
@@ -326,6 +334,7 @@ export function useConstructVoiceInput(
             if (!active || active.sessionId !== sessionId) return;
             if (event.type === "level") {
               setVoiceLevel(event.value);
+              if (!active.stopRequested) pushConstructVoiceLevel(sessionId, event.value);
               heard = true;
               markLive();
               return;

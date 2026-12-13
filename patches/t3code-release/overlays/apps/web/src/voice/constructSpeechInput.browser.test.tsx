@@ -15,6 +15,7 @@ import { ComposerSpeechControls } from "../components/chat/ComposerSpeechButton"
 import { useDictationShortcut } from "../speech/useDictationShortcut";
 import { chooseAudioDestination } from "../speech/voiceConsent";
 import { useEnvironmentSpeechInput } from "./constructSpeechInput";
+import { getConstructVoiceLevel } from "./constructVoiceLevel";
 
 type VoiceEvent =
   | { type: "listening" }
@@ -34,6 +35,7 @@ const rpc = vi.hoisted(() => ({
   emit: (_event: VoiceEvent) => {},
   endStream: () => {},
   audio: () => {},
+  level: (_value: number) => {},
   capturing: false,
   toasts: [] as unknown[],
   modelId: "",
@@ -59,6 +61,7 @@ vi.mock("../speech/useEnvironmentSpeechInput", async () => {
         state: { phase: "idle", error: null, errorAction: null },
         preview: null,
         level: 0,
+        draftHadText: false,
         preparing: false,
         blocksSubmission: false,
         freezesEditor: true,
@@ -156,9 +159,16 @@ vi.mock("./clientAudioCapture", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./clientAudioCapture")>()),
   canCaptureClientAudio: () => true,
   isSecureContext: () => true,
-  startClientAudioCapture: ({ onChunk }: { onChunk: (chunk: Uint8Array) => void }) => {
+  startClientAudioCapture: ({
+    onChunk,
+    onLevel,
+  }: {
+    onChunk: (chunk: Uint8Array) => void;
+    onLevel: (level: number) => void;
+  }) => {
     rpc.capturing = true;
     rpc.audio = () => onChunk(new Uint8Array(3200));
+    rpc.level = (value) => onLevel(value);
     return {
       stop: () => {
         rpc.capturing = false;
@@ -228,6 +238,7 @@ function Composer() {
         }}
       />
       <output data-testid="phase">{speech.state.phase}</output>
+      <output data-testid="draft-had-text">{String(speech.draftHadText)}</output>
       {speech.available ? (
         <ComposerSpeechControls
           floatingStatus
@@ -381,6 +392,10 @@ it("streams the transcript into the editable draft at the cursor and stops with 
   await using _screen = await render(<Composer />);
   placeCursor(5);
   await startLive();
+  expect(page.getByTestId("draft-had-text").element().textContent).toBe("true");
+  expect(getConstructVoiceLevel("thread").active).toBe(true);
+  rpc.level(0.5);
+  expect(getConstructVoiceLevel("thread").revision).toBe(1);
   expect(rpc.starts).toEqual([{ environmentId: "vm", resume: false }]);
   rpc.emit({ type: "transcript", text: "spoken" });
   await expect.poll(draft).toBe("hello spoken world");
@@ -389,6 +404,7 @@ it("streams the transcript into the editable draft at the cursor and stops with 
   expect(page.getByLabelText("Composer").element().hasAttribute("disabled")).toBe(false);
   await page.getByRole("button", { name: "Stop voice input" }).click();
   await phase("idle");
+  expect(getConstructVoiceLevel("thread").active).toBe(false);
   expect(rpc.stops).toBe(1);
   expect(rpc.capturing).toBe(false);
   expect(sends).toEqual([]);

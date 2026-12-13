@@ -57,11 +57,15 @@ for (const channel of ["release", "nightly"]) {
     composer.some((t) => t.replace?.endsWith('from "../../voice/constructSpeechInput";')) &&
     composer.some((t) => t.after === "const speechInput = useEnvironmentSpeechInput({" &&
       /construct: \{[^]*promptRef,[^]*applyPromptReplacement: applyPromptReplacementStable,/.test(t.insert)));
+  const speechButton = manifest.transforms.filter((t) => t.path === "apps/web/src/components/chat/ComposerSpeechButton.tsx");
   ok(`voice input (${channel}): the live Claude session replaces T3's recorder only while the environment's model is Claude`,
     /const claude = useConstructVoiceInput\(/.test(wrapper) &&
     /settings\.speechModelId === CLAUDE_SPEECH_MODEL_ID/.test(wrapper) &&
     /if \(!claude \|\| \(!usesClaude && claude\.state\.phase === "idle"\)\) return t3;/.test(wrapper) &&
-    /freezesEditor: false/.test(wrapper) && /preview: null/.test(wrapper) &&
+    /draftHadText: true/.test(wrapper) && /freezesEditor: false/.test(wrapper) && /preview: null/.test(wrapper) &&
+    manifest.overlays.includes("apps/web/src/voice/constructVoiceLevel.ts") &&
+    speechButton.some((t) => /useConstructVoiceLevel/.test(t.insert || "")) &&
+    speechButton.some((t) => /constructLevel\.active \? constructLevel\.history/.test(t.replace || "")) &&
     speech.length === 1 && /grant\?\.destination\.kind !== "claude-code" &&/.test(speech[0].insert));
   const serverRoot = path.join(repoRoot, "patches", `t3code-${channel}`, "overlays", "apps", "server", "src");
   const claudeSpeech = fs.readFileSync(path.join(serverRoot, "speech", "constructClaudeSpeech.ts"), "utf8");

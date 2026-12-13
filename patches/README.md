@@ -101,7 +101,9 @@ through re-indentation) and the list of `conflicts`.
   recorder unchanged. The session shows Recording once the microphone delivers audio and
   holds that audio until the server's transcription stream is open. The composer imports its speech input from
   the `constructSpeechInput` wrapper and lends it the draft, which is its only
-  ChatComposer change. T3's other voice fields (pull request comments, previews) use
+  ChatComposer change; returning `draftHadText: true` keeps the live draft visible
+  while T3's floating level pill reads Claude's scrolling audio level history from
+  `constructVoiceLevel` via `ComposerDictationLevel`. T3's other voice fields (pull request comments, previews) use
   T3's own flow with whatever model the environment uses, Claude included.
   The environment that runs Claude can be a Construct VM or a Desktop app's own backend.
   Desktop-managed backends enable it by default, using the desktop microphone

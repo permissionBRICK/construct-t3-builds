@@ -84,6 +84,8 @@
     "apps/web/src/voice/useClaudeVoiceDestination.tsx",
     "apps/web/src/voice/constructSpeechInput.ts",
     "apps/web/src/voice/constructSpeechInput.browser.test.tsx",
+    "apps/web/src/voice/constructVoiceLevel.ts",
+    "apps/web/src/voice/constructVoiceLevel.test.ts",
     "apps/web/src/constructRemoteOpen.ts",
     "apps/web/src/constructRemoteOpen.test.ts",
     "apps/server/src/speech/constructClaudeSpeech.ts",
@@ -556,6 +558,25 @@
       "path": "apps/web/src/components/chat/ChatComposer.tsx",
       "after": "const speechInput = useEnvironmentSpeechInput({",
       "insert": "    // Construct: the Claude voice destination writes its live transcript into this draft.\n    construct: {\n      promptRef,\n      pendingAnswer: activePendingProgress?.customAnswer ?? null,\n      readComposerSnapshot: readComposerSnapshotStable,\n      applyPromptReplacement: applyPromptReplacementStable,\n    },\n"
+    },
+    {
+      "path": "apps/web/src/components/chat/ComposerSpeechButton.tsx",
+      "import": "import { useConstructVoiceLevel } from \"~/voice/constructVoiceLevel\";\n"
+    },
+    {
+      "path": "apps/web/src/components/chat/ComposerSpeechButton.tsx",
+      "after": "const { levels } = useVoiceInputSessionActivity(session, props.ownerKey);",
+      "insert": "  const constructLevel = useConstructVoiceLevel(props.ownerKey);\n"
+    },
+    {
+      "path": "apps/web/src/components/chat/ComposerSpeechButton.tsx",
+      "find": "revision={levels}",
+      "replace": "revision={constructLevel.active ? constructLevel.revision : levels}"
+    },
+    {
+      "path": "apps/web/src/components/chat/ComposerSpeechButton.tsx",
+      "find": "history={session?.getLevelHistory() ?? SILENT_LEVEL_HISTORY}",
+      "replace": "history={constructLevel.active ? constructLevel.history : (session?.getLevelHistory() ?? SILENT_LEVEL_HISTORY)}"
     },
     {
       "path": "apps/web/src/components/desktopUpdate.logic.ts",

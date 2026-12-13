@@ -43,7 +43,9 @@ export function useEnvironmentSpeechInput(
   return {
     ...t3,
     ...claude,
-    // The transcript is written into the draft as it arrives, which stays editable.
+    // The transcript is written into the draft as it arrives, which stays editable and visible
+    // (never hidden behind the empty-draft waveform row; the level pill floats above instead).
+    draftHadText: true,
     preview: null,
     freezesEditor: false,
     preparing: false,
