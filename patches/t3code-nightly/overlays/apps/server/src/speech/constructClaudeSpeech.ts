@@ -168,23 +168,18 @@ export const makeClaudeSpeech = Effect.fn("ConstructClaudeSpeech.make")(function
     (transcription) => Effect.sync(() => transcription.cancel()),
   ).pipe(
     Effect.map((transcription): SpeechService.SpeechStream => {
-      let received = 0;
       let revision = 0;
       // Nothing is shown before the first words arrive.
       let shown = "\n";
       return {
         // Untraced: it runs for every audio chunk of a live recording.
         feed: Effect.fnUntraced(function* (bytes: Uint8Array) {
-          if (
-            bytes.byteLength > SPEECH_STREAM_MAX_CHUNK_BYTES ||
-            received + bytes.byteLength > SpeechService.MAX_SPEECH_BYTES
-          )
+          if (bytes.byteLength > SPEECH_STREAM_MAX_CHUNK_BYTES)
             return yield* new SpeechService.SpeechInvalidAudioError({
               byteLength: bytes.byteLength,
               message: "Speech stream audio limit exceeded.",
             });
           const samples = yield* decode(bytes);
-          received += bytes.byteLength;
           transcription.feed(float32ToPcm16(samples));
           const text = transcription.text();
           const key = `${text.committed}\n${text.tentative}`;

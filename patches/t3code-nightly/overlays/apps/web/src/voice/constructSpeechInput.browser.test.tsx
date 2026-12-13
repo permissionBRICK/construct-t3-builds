@@ -1,4 +1,4 @@
-// T3's own composer controls (microphone button, recording pill, dictation shortcut) drive
+// T3's own composer controls (microphone button, dictation shortcut) drive
 // the Claude session through Construct's speech-input wrapper. Only the voiceInput RPCs,
 // T3's recorder and speech requests, the microphone and the stores are faked; the composer
 // is a plain textarea.
@@ -11,10 +11,7 @@ import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
-import {
-  ComposerSpeechButton,
-  ComposerSpeechRecordingPill,
-} from "../components/chat/ComposerSpeechButton";
+import { ComposerSpeechControls } from "../components/chat/ComposerSpeechButton";
 import { useDictationShortcut } from "../speech/useDictationShortcut";
 import { chooseAudioDestination } from "../speech/voiceConsent";
 import { useEnvironmentSpeechInput } from "./constructSpeechInput";
@@ -232,18 +229,14 @@ function Composer() {
       />
       <output data-testid="phase">{speech.state.phase}</output>
       {speech.available ? (
-        <>
-          <ComposerSpeechRecordingPill
-            state={speech.state}
-            progress={null}
-            level={speech.level}
-            onStart={() => void speech.start()}
-            onStop={() => void speech.stop()}
-            onCancel={() => speech.cancel()}
-            onSkipPostProcessing={() => speech.skipPostProcessing()}
-          />
-          <ComposerSpeechButton state={speech.state} onStart={() => void speech.start()} />
-        </>
+        <ComposerSpeechControls
+          floatingStatus
+          state={speech.state}
+          onStart={() => void speech.start()}
+          onStop={() => void speech.stop()}
+          onCancel={() => speech.cancel()}
+          onSkipPostProcessing={() => speech.skipPostProcessing()}
+        />
       ) : null}
     </form>
   );
@@ -394,7 +387,7 @@ it("streams the transcript into the editable draft at the cursor and stops with 
   rpc.emit({ type: "transcript", text: "spoken words" });
   await expect.poll(draft).toBe("hello spoken words world");
   expect(page.getByLabelText("Composer").element().hasAttribute("disabled")).toBe(false);
-  await page.getByRole("button", { name: "Finish voice input" }).click();
+  await page.getByRole("button", { name: "Stop voice input" }).click();
   await phase("idle");
   expect(rpc.stops).toBe(1);
   expect(rpc.capturing).toBe(false);
