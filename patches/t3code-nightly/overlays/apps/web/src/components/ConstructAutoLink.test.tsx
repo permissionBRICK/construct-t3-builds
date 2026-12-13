@@ -43,15 +43,14 @@ vi.mock("~/connection/catalog", () => ({
   environmentCatalog: { stateAtom: (environmentId: string) => ({ connectionOf: environmentId }) },
 }));
 vi.mock("../state/session", () => ({ environmentSession: { sessionStateAtom: () => null } }));
-const ENVIRONMENT_IDS = vi.hoisted(() => ({ atom: "environmentIds" }));
 vi.mock("../state/presentation", () => ({
-  environmentSummaries: { identitiesAtom: null, environmentIdsAtom: ENVIRONMENT_IDS },
+  environmentSummaries: { identitiesAtom: null, environmentIdsAtom: null },
 }));
 vi.mock("../rpc/atomRegistry", () => ({
   appAtomRegistry: {
-    subscribe: (atom: unknown, listener: NonNullable<typeof state.notices>, options?: { immediate?: boolean }) => {
-      // Upstream's second subscription withdraws the notices of removed environments.
-      if (atom === ENVIRONMENT_IDS) return () => {};
+    subscribe: (_atom: unknown, listener: NonNullable<typeof state.notices>, options?: { immediate?: boolean }) => {
+      // Upstream's second subscription (the one that does not ask at once) withdraws notices.
+      if (!options?.immediate) return () => {};
       state.notices = listener;
       if (options?.immediate) listener([]);
       return () => void (state.notices = null);

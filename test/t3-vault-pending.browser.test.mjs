@@ -38,6 +38,8 @@ const mocks = {
     export const useAtomCommand=()=>read;`,
   composerDraftStore: 'export const useComposerDraftStore=select=>select({getDraftSession:()=>null}); export const DraftId={make:x=>x};',
   '@tanstack/react-router': 'export const useParams=({select})=>select?select({}):{};',
+  // T3's toasts show in a thread pop-out window when one has focus; the fixture has none.
+  threadPopoutStore: 'export const useWorkingThreadPopout=()=>null; export const focusedClipboard=()=>navigator.clipboard;',
 };
 const mockFor = (spec) => Object.keys(mocks).find((key) => spec === key || (/^[.~]/.test(spec) && spec.endsWith(`/${key}`)));
 const viteSuffixStubs = {name: 'vite-suffix-stubs', setup(b) {
