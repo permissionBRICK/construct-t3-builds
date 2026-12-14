@@ -678,8 +678,8 @@
     },
     {
       "path": "apps/web/src/components/sidebar/SidebarUpdatePill.tsx",
-      "find": "if (canShowIdleDesktopUpdate ||",
-      "replace": "if (canShowIdleDesktopUpdate || state?.construct !== undefined ||"
+      "find": "if (canRetryUpdateCheck ||",
+      "replace": "if (canRetryUpdateCheck || state?.construct !== undefined ||"
     },
     {
       "path": "apps/web/src/routes/__root.tsx",

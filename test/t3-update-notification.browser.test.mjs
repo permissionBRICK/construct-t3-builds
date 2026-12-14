@@ -27,7 +27,7 @@ const mocks = {
   '../../localApi': 'export const ensureLocalApi=()=>({dialogs:{confirm:async()=>true}});',
   '../../state/desktopUpdate': 'export const useDesktopUpdateState=()=>window.updateState;',
   '../../state/managedPolicy': 'export const usePrimaryManagedPolicy=()=>undefined;',
-  '../ProviderUpdatesAction': 'export const useCheckProviderUpdates=()=>async()=>[];',
+  '../ProviderUpdatesAction': 'import {Atom} from "effect/reactivity"; export const providerUpdateCheckFailedAtom=Atom.make(false); export const useCheckProviderUpdates=()=>async()=>[];',
   './UpdateEverythingDialog': 'export const UpdateEverythingDialog=()=>null;',
   './SidebarUpdateCapsule': 'export const SidebarUpdateCapsule=()=>null;',
   './updateEverythingRun': 'export const useUpdateEverythingRun=()=>null; export const saveUpdateEverythingResult=()=>{}; export const clearSavedUpdateEverythingResult=()=>{};',
