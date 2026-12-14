@@ -561,17 +561,17 @@
     },
     {
       "path": "apps/web/src/components/chat/ComposerSpeechButton.tsx",
-      "import": "import { useConstructVoiceLevel } from \"~/voice/constructVoiceLevel\";\n"
+      "import": "import { subscribeConstructVoiceLevel, useConstructVoiceLevel } from \"~/voice/constructVoiceLevel\";\n"
     },
     {
       "path": "apps/web/src/components/chat/ComposerSpeechButton.tsx",
-      "after": "const { levels } = useVoiceInputSessionActivity(session, props.ownerKey);",
+      "after": "const owns",
       "insert": "  const constructLevel = useConstructVoiceLevel(props.ownerKey);\n"
     },
     {
       "path": "apps/web/src/components/chat/ComposerSpeechButton.tsx",
-      "find": "revision={levels}",
-      "replace": "revision={constructLevel.active ? constructLevel.revision : levels}"
+      "find": "subscribe={owns ?",
+      "replace": "subscribe={constructLevel.active ? subscribeConstructVoiceLevel : owns ?"
     },
     {
       "path": "apps/web/src/components/chat/ComposerSpeechButton.tsx",
