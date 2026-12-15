@@ -513,13 +513,9 @@
     },
     {
       "path": "apps/server/src/ws.ts",
-      "find": "ServerWsRpcGroup.of({",
-      "replace": "ServerWsRpcGroup.omit(...constructWsRpcMethods).of({"
-    },
-    {
-      "path": "apps/server/src/ws.ts",
-      "before": "Layer.provideMerge(RpcSerialization.layerJson),",
-      "insert": "              Layer.merge(constructWsRpcHandlers),\n"
+      "scope": "const layerWsRpc",
+      "after": "Layer.mergeAll(",
+      "insert": "    constructWsRpcHandlers,\n"
     },
     {
       "path": "apps/server/src/ws.ts",
