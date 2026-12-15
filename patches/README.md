@@ -301,6 +301,19 @@ through re-indentation) and the list of `conflicts`.
   startup. Only a server using the default T3 home (`~/.t3`) applies it. Test and
   isolated servers with their own base directory, and servers without Construct's
   config (the Desktop app's local and WSL backends), keep upstream's folder.
+- **Peer-link root CA trust** (`constructPeerCa.ts`, `ConstructPeerCa.ts`, capability
+  `constructPeerCa`): linking two Construct VMs on different hosts from the patched
+  Desktop app (drag-and-drop in Settings → Environments, Link, Link several, Also link
+  back, or a link request card) automatically trusts the target's self-signed or private
+  root CA on the linking server before `peerLinks.link` connects. The Desktop main
+  process probes the target's HTTPS URL(s) with `rejectUnauthorized: true` against the
+  PC's OS trust store and Construct's saved VM CA files (`construct-t3-ca*.crt`), skips
+  publicly trusted endpoints, and falls back to reading the connected target VM's
+  `/etc/construct/t3code-ca.crt` (`construct.peerCa.local`) when unresolved. The linking
+  server validates each trust anchor (`construct.peerCa.trust`, requiring
+  `AuthAccessWriteScope`), persists it under `<baseDir>/construct-peer-cas.pem`, installs
+  it into Node's default CA list immediately (`tls.setDefaultCACertificates`), and reloads
+  persisted roots at startup.
 
 ## Local build cache and Windows handoff
 
