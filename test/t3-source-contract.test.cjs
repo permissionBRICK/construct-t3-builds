@@ -206,6 +206,8 @@ for (const channel of ["release", "nightly"]) {
     /\["update", "status", "--json"\]/.test(vmUpdate) && /\["update", "run", "--json"\]/.test(vmUpdate) &&
     /shell: false/.test(vmUpdate) && /running \?\?=/.test(vmUpdate) &&
     /\[WS_METHODS\.constructVmUpdateRun\]: AuthEnvironmentMaintainScope/.test(inserts));
+  const peerCaWeb = read("apps/web/src/state/constructPeerCa.ts");
+  const peerCaLogic = read("apps/web/src/state/constructPeerCa.logic.ts");
   ok(`peer CA trust (${channel}): overlays, IPC, RPCs, startup loader, and peerLinks wrapper are wired`,
     [
       "packages/contracts/src/constructPeerCa.ts",
@@ -220,5 +222,9 @@ for (const channel of ["release", "nightly"]) {
     /\[WS_METHODS\.constructReadLocalCa\]: AuthAccessReadScope/.test(inserts) &&
     /constructPeerCa: true/.test(inserts) &&
     /constructPeerCaStartupLayer/.test(inserts) &&
-    /withConstructPeerCa\(/.test(inserts));
+    /withConstructPeerCa\(/.test(inserts) &&
+    /createConstructPeerCaCommands\(connectionAtomRuntime\)/.test(peerCaWeb) &&
+    /createEnvironmentRpcCommand\(runtime,\s*\{\s*label:\s*"construct-peer-ca:trust",\s*tag:\s*WS_METHODS\.constructTrustPeerCa/.test(peerCaLogic) &&
+    !/\bcreateRuntimeCommand\s*\(/.test(peerCaWeb) &&
+    !/\bcreateRuntimeCommand\s*\(/.test(peerCaLogic));
 }
