@@ -206,4 +206,19 @@ for (const channel of ["release", "nightly"]) {
     /\["update", "status", "--json"\]/.test(vmUpdate) && /\["update", "run", "--json"\]/.test(vmUpdate) &&
     /shell: false/.test(vmUpdate) && /running \?\?=/.test(vmUpdate) &&
     /\[WS_METHODS\.constructVmUpdateRun\]: AuthEnvironmentMaintainScope/.test(inserts));
+  ok(`peer CA trust (${channel}): overlays, IPC, RPCs, startup loader, and peerLinks wrapper are wired`,
+    [
+      "packages/contracts/src/constructPeerCa.ts",
+      "apps/server/src/constructPeerCa.ts",
+      "apps/desktop/src/construct/ConstructPeerCa.ts",
+      "apps/desktop/src/ipc/methods/constructPeerCa.ts",
+      "apps/web/src/state/constructPeerCa.logic.ts",
+      "apps/web/src/state/constructPeerCa.ts",
+    ].every((file) => manifest.overlays.includes(file)) &&
+    /CONSTRUCT_RESOLVE_PEER_CA_CHANNEL = "desktop:construct-resolve-peer-ca"/.test(inserts) &&
+    /\[WS_METHODS\.constructTrustPeerCa\]: AuthAccessWriteScope/.test(inserts) &&
+    /\[WS_METHODS\.constructReadLocalCa\]: AuthAccessReadScope/.test(inserts) &&
+    /constructPeerCa: true/.test(inserts) &&
+    /constructPeerCaStartupLayer/.test(inserts) &&
+    /withConstructPeerCa\(/.test(inserts));
 }

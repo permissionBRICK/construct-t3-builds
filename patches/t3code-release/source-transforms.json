@@ -96,7 +96,16 @@
     "apps/desktop/src/construct/ConstructAgent.ts",
     "apps/desktop/src/construct/ConstructAgent.test.ts",
     "apps/web/src/components/useConstructUpdateState.ts",
-    "apps/web/src/state/constructVmUpdate.ts"
+    "apps/web/src/state/constructVmUpdate.ts",
+    "packages/contracts/src/constructPeerCa.ts",
+    "apps/server/src/constructPeerCa.ts",
+    "apps/server/src/constructPeerCa.test.ts",
+    "apps/desktop/src/construct/ConstructPeerCa.ts",
+    "apps/desktop/src/construct/ConstructPeerCa.test.ts",
+    "apps/desktop/src/ipc/methods/constructPeerCa.ts",
+    "apps/web/src/state/constructPeerCa.logic.ts",
+    "apps/web/src/state/constructPeerCa.logic.test.ts",
+    "apps/web/src/state/constructPeerCa.ts"
   ],
   "transforms": [
     {
@@ -499,7 +508,7 @@
     {
       "path": "apps/server/src/ws.ts",
       "after": "const ServerWsRpcGroup =",
-      "insert": "// Construct: its RPCs are served with ServerWsRpcGroup but handled by their own layers.\n// In upstream's handler record they exceed TypeScript's instantiation depth (TS2589).\nexport const constructWsRpcMethods = [\n  WS_METHODS.voiceInputStart,\n  WS_METHODS.voiceInputStop,\n  WS_METHODS.voiceInputAudio,\n  WS_METHODS.constructDiskSpace,\n  WS_METHODS.constructVaultPending,\n  WS_METHODS.constructVmUpdateStatus,\n  WS_METHODS.constructVmUpdateRun,\n  WS_METHODS.constructOmniloopStatus,\n  WS_METHODS.constructOmniloopTicket,\n  WS_METHODS.constructOmniloopWorkflows,\n] as const;\nconst constructWsRpcHandlers = Layer.mergeAll(\n  ServerWsRpcGroup.toLayerHandler(WS_METHODS.voiceInputStart, (input) =>\n    startVoiceInput(input.sessionId, input.source, input.resume),\n  ),\n  ServerWsRpcGroup.toLayerHandler(WS_METHODS.voiceInputStop, (input) =>\n    stopVoiceInput(input.sessionId),\n  ),\n  ServerWsRpcGroup.toLayerHandler(WS_METHODS.voiceInputAudio, (input) =>\n    pushVoiceAudio(input.sessionId, input.chunk, input.sequence),\n  ),\n  ServerWsRpcGroup.toLayerHandler(WS_METHODS.constructDiskSpace, (_input) =>\n    readConstructDiskSpace(),\n  ),\n  ServerWsRpcGroup.toLayerHandler(WS_METHODS.constructVaultPending, (_input) =>\n    readConstructVaultPending(),\n  ),\n  ServerWsRpcGroup.toLayerHandler(WS_METHODS.constructVmUpdateStatus, (_input) =>\n    readConstructVmUpdate(),\n  ),\n  ServerWsRpcGroup.toLayerHandler(WS_METHODS.constructVmUpdateRun, (_input) =>\n    runConstructVmUpdate(),\n  ),\n  ServerWsRpcGroup.toLayerHandler(WS_METHODS.constructOmniloopStatus, (_input) =>\n    readOmniloopStatus(),\n  ),\n  ServerWsRpcGroup.toLayerHandler(WS_METHODS.constructOmniloopTicket, (_input) =>\n    issueOmniloopTicket(),\n  ),\n  ServerWsRpcGroup.toLayerHandler(WS_METHODS.constructOmniloopWorkflows, (input) =>\n    readOmniloopWorkflows(input.workflowIds),\n  ),\n);\n"
+      "insert": "// Construct: its RPCs are served with ServerWsRpcGroup but handled by their own layers.\n// In upstream's handler record they exceed TypeScript's instantiation depth (TS2589).\nexport const constructWsRpcMethods = [\n  WS_METHODS.voiceInputStart,\n  WS_METHODS.voiceInputStop,\n  WS_METHODS.voiceInputAudio,\n  WS_METHODS.constructDiskSpace,\n  WS_METHODS.constructVaultPending,\n  WS_METHODS.constructVmUpdateStatus,\n  WS_METHODS.constructVmUpdateRun,\n  WS_METHODS.constructOmniloopStatus,\n  WS_METHODS.constructOmniloopTicket,\n  WS_METHODS.constructOmniloopWorkflows,\n  WS_METHODS.constructTrustPeerCa,\n  WS_METHODS.constructReadLocalCa,\n] as const;\nconst constructWsRpcHandlers = Layer.mergeAll(\n  ServerWsRpcGroup.toLayerHandler(WS_METHODS.voiceInputStart, (input) =>\n    startVoiceInput(input.sessionId, input.source, input.resume),\n  ),\n  ServerWsRpcGroup.toLayerHandler(WS_METHODS.voiceInputStop, (input) =>\n    stopVoiceInput(input.sessionId),\n  ),\n  ServerWsRpcGroup.toLayerHandler(WS_METHODS.voiceInputAudio, (input) =>\n    pushVoiceAudio(input.sessionId, input.chunk, input.sequence),\n  ),\n  ServerWsRpcGroup.toLayerHandler(WS_METHODS.constructDiskSpace, (_input) =>\n    readConstructDiskSpace(),\n  ),\n  ServerWsRpcGroup.toLayerHandler(WS_METHODS.constructVaultPending, (_input) =>\n    readConstructVaultPending(),\n  ),\n  ServerWsRpcGroup.toLayerHandler(WS_METHODS.constructVmUpdateStatus, (_input) =>\n    readConstructVmUpdate(),\n  ),\n  ServerWsRpcGroup.toLayerHandler(WS_METHODS.constructVmUpdateRun, (_input) =>\n    runConstructVmUpdate(),\n  ),\n  ServerWsRpcGroup.toLayerHandler(WS_METHODS.constructOmniloopStatus, (_input) =>\n    readOmniloopStatus(),\n  ),\n  ServerWsRpcGroup.toLayerHandler(WS_METHODS.constructOmniloopTicket, (_input) =>\n    issueOmniloopTicket(),\n  ),\n  ServerWsRpcGroup.toLayerHandler(WS_METHODS.constructOmniloopWorkflows, (input) =>\n    readOmniloopWorkflows(input.workflowIds),\n  ),\n  ServerWsRpcGroup.toLayerHandler(WS_METHODS.constructTrustPeerCa, (input) =>\n    Effect.flatMap(ServerConfig.ServerConfig, (config) =>\n      trustConstructPeerCa(config.baseDir, input.certificates),\n    ),\n  ),\n  ServerWsRpcGroup.toLayerHandler(WS_METHODS.constructReadLocalCa, (_input) =>\n    readConstructLocalCa(),\n  ),\n);\n"
     },
     {
       "path": "apps/server/src/ws.ts",
@@ -1367,6 +1376,105 @@
       "path": "apps/web/src/remoteOpen.ts",
       "after": "resolveRemoteOpenState({",
       "insert": "        constructSshTarget: constructSshTarget(get, environmentId, entry),\n"
+    },
+    {
+      "path": "packages/contracts/src/index.ts",
+      "import": "export * from \"./constructPeerCa.ts\";\n"
+    },
+    {
+      "path": "packages/contracts/src/environment.ts",
+      "after": "ExecutionEnvironmentCapabilities = Schema.Struct({",
+      "insert": "  /** Construct-patched servers accept trusted peer CA roots (`construct.peerCa.*`). */\n  constructPeerCa: Schema.optionalKey(Schema.Boolean),\n"
+    },
+    {
+      "path": "packages/contracts/src/rpc.ts",
+      "import": "import {\n  ConstructLocalCaResult,\n  ConstructPeerCaError,\n  ConstructTrustPeerCaInput,\n  ConstructTrustPeerCaResult,\n} from \"./constructPeerCa.ts\";\n"
+    },
+    {
+      "path": "packages/contracts/src/rpc.ts",
+      "after": "WS_METHODS = {",
+      "insert": "  constructTrustPeerCa: \"construct.peerCa.trust\",\n  constructReadLocalCa: \"construct.peerCa.local\",\n"
+    },
+    {
+      "path": "packages/contracts/src/rpc.ts",
+      "before": "WsRpcGroup = RpcGroup.make(",
+      "insert": "export const WsConstructTrustPeerCaRpc = Rpc.make(WS_METHODS.constructTrustPeerCa, {\n  payload: ConstructTrustPeerCaInput,\n  success: ConstructTrustPeerCaResult,\n  error: Schema.Union([ConstructPeerCaError, EnvironmentAuthorizationError]),\n});\n\nexport const WsConstructReadLocalCaRpc = Rpc.make(WS_METHODS.constructReadLocalCa, {\n  payload: Schema.Struct({}),\n  success: ConstructLocalCaResult,\n  error: EnvironmentAuthorizationError,\n});\n\n"
+    },
+    {
+      "path": "packages/contracts/src/rpc.ts",
+      "after": "WsRpcGroup = RpcGroup.make(",
+      "insert": "  WsConstructTrustPeerCaRpc,\n  WsConstructReadLocalCaRpc,\n"
+    },
+    {
+      "path": "packages/contracts/src/clientRpcPermissions.ts",
+      "after": "[WS_METHODS.peerLinksLink]: AuthAccessWriteScope,",
+      "insert": "  [WS_METHODS.constructTrustPeerCa]: AuthAccessWriteScope,\n"
+    },
+    {
+      "path": "packages/contracts/src/ipc.ts",
+      "import": "import type { ConstructPeerCaResolveResult } from \"./constructPeerCa.ts\";\n"
+    },
+    {
+      "path": "packages/contracts/src/ipc.ts",
+      "after": "interface DesktopBridge {",
+      "insert": "  /** Construct builds: resolve non-public root CA PEM(s) already trusted by this PC for the given HTTPS peer URLs. */\n  constructResolvePeerCa?: (urls: ReadonlyArray<string>) => Promise<ConstructPeerCaResolveResult>;\n"
+    },
+    {
+      "path": "apps/server/src/auth/RpcAuthorization.ts",
+      "after": "RPC_REQUIRED_SCOPES = {",
+      "insert": "  [WS_METHODS.constructReadLocalCa]: AuthAccessReadScope,\n"
+    },
+    {
+      "path": "apps/server/src/observability/RpcInstrumentation.ts",
+      "after": "RPC_AGGREGATES = {",
+      "insert": "  [WS_METHODS.constructTrustPeerCa]: \"construct-peer-ca\",\n  [WS_METHODS.constructReadLocalCa]: \"construct-peer-ca\",\n"
+    },
+    {
+      "path": "apps/server/src/environment/ServerEnvironment.ts",
+      "after": "capabilities: {",
+      "scope": "const baseDescriptor",
+      "insert": "      constructPeerCa: true,\n"
+    },
+    {
+      "path": "apps/server/src/ws.ts",
+      "import": "import { readConstructLocalCa, trustConstructPeerCa } from \"./constructPeerCa.ts\";\n"
+    },
+    {
+      "path": "apps/server/src/server.ts",
+      "import": "import { constructPeerCaStartupLayer } from \"./constructPeerCa.ts\";\n"
+    },
+    {
+      "path": "apps/server/src/server.ts",
+      "after": "layerMakeRoutes = Layer.mergeAll(",
+      "insert": "    constructPeerCaStartupLayer,\n"
+    },
+    {
+      "path": "apps/desktop/src/ipc/channels.ts",
+      "after": "UPDATE_CHECK_CHANNEL =",
+      "insert": "export const CONSTRUCT_RESOLVE_PEER_CA_CHANNEL = \"desktop:construct-resolve-peer-ca\";\n"
+    },
+    {
+      "path": "apps/desktop/src/ipc/DesktopIpcHandlers.ts",
+      "import": "import { constructResolvePeerCa } from \"./methods/constructPeerCa.ts\";\n"
+    },
+    {
+      "path": "apps/desktop/src/ipc/DesktopIpcHandlers.ts",
+      "after": "const ipc = yield*",
+      "insert": "  yield* ipc.handle(constructResolvePeerCa);\n"
+    },
+    {
+      "path": "apps/desktop/src/preload.ts",
+      "after": "exposeInMainWorld(\"desktopBridge\", {",
+      "insert": "  constructResolvePeerCa: (urls) =>\n    ipcRenderer.invoke(IpcChannels.CONSTRUCT_RESOLVE_PEER_CA_CHANNEL, { urls }),\n"
+    },
+    {
+      "path": "apps/web/src/state/peerLinks.ts",
+      "import": "import { withConstructPeerCa } from \"./constructPeerCa\";\n"
+    },
+    {
+      "path": "apps/web/src/state/peerLinks.ts",
+      "find": "export const peerLinkEnvironment = createPeerLinkEnvironmentAtoms(connectionAtomRuntime);",
+      "replace": "export const peerLinkEnvironment = withConstructPeerCa(\n  createPeerLinkEnvironmentAtoms(connectionAtomRuntime),\n);"
     }
   ]
 }

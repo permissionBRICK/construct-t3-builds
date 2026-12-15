@@ -24,9 +24,10 @@ source_dir="$(dirname "$(dirname "$(dirname "$(dirname "$(readlink -f "$work/t3"
 # suites against the selected upstream (owner, 2026-09-12). Browser-driven checks
 # (test/*.browser.test.mjs) are manual, per README: they need Chromium and a fresh
 # upstream can break their harness independently of the patch.
-(cd "$source_dir/apps/web" && "$source_dir/node_modules/.bin/vp" test run --project unit src/voice src/state/constructSessionRenewal.logic.test.ts)
-server_overlay_tests=(src/voiceInput.test.ts src/speech/constructClaudeSpeech.test.ts src/environment/ServerEnvironment.test.ts src/constructSessionRenewal.test.ts src/constructAutoApproval.test.ts src/constructProjectsRoot.test.ts)
+(cd "$source_dir/apps/web" && "$source_dir/node_modules/.bin/vp" test run --project unit src/voice src/state/constructSessionRenewal.logic.test.ts src/state/constructPeerCa.logic.test.ts)
+server_overlay_tests=(src/voiceInput.test.ts src/speech/constructClaudeSpeech.test.ts src/environment/ServerEnvironment.test.ts src/constructSessionRenewal.test.ts src/constructAutoApproval.test.ts src/constructProjectsRoot.test.ts src/constructPeerCa.test.ts)
 (cd "$source_dir/apps/server" && "$source_dir/node_modules/.bin/vp" test run "${server_overlay_tests[@]}")
+(cd "$source_dir/apps/desktop" && "$source_dir/node_modules/.bin/vp" test run src/construct/ConstructPeerCa.test.ts)
 (cd "$source_dir/packages/client-runtime" && "$source_dir/node_modules/.bin/vp" test run src/connection/constructSessionRenewal.test.ts)
 node "$publisher/scripts/package-linux.mjs" "$source_dir" "$work/linux-runtime" "$(command -v node)"
 # The distributed runtime uses the exact Node executable that built its native modules.
