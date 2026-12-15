@@ -6,6 +6,7 @@ import {
   type ConstructUpdateInfo,
 } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
+import { mSource } from "gt-react";
 import { AsyncResult } from "effect/reactivity";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -75,6 +76,7 @@ vi.mock("./ui/toast", () => ({
 }));
 import { ConstructAutoLink, relinkConstructCredential, resetConstructAuthRelink } from "./ConstructAutoLink";
 import { pairedEntry, withLearnedLanRoute } from "./constructInstances.test-fixtures";
+import type { MessageResolver } from "../i18n/messages";
 import { startPermissionUpdateNotices } from "./PermissionUpdateNotice";
 
 const HAUS: ConstructInstanceInfo = {
@@ -172,7 +174,7 @@ afterEach(async () => {
 async function render() {
   const settled = state.session;
   state.session = { ...settled, waiting: true };
-  stopNotices = startPermissionUpdateNotices({ navigate: vi.fn() } as never);
+  stopNotices = startPermissionUpdateNotices({ navigate: vi.fn() } as never, mSource as MessageResolver);
   await act(async () => {
     root = createRoot(container as never);
     root.render(<ConstructAutoLink />);

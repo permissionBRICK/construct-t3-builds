@@ -66,13 +66,12 @@ const fixtures = {name: 'fixtures', setup(b) {
 }};
 const result = await build({
   stdin: {contents: `import {createRoot} from 'react-dom/client';
-    import {initializeI18n} from ${JSON.stringify(path.join(web, 'i18n/initializeI18n.ts'))};
     import {ToastProvider} from ${JSON.stringify(path.join(web, 'components/ui/toast.tsx'))};
     import {ConstructVaultPendingNotification} from ${JSON.stringify(component)};
-    import {GTProvider} from 'gt-react';
+    import {GTProvider, initializeGT} from 'gt-react';
     // The app initializes GT at startup; T3's toast UI reads it while rendering, and
     // gt-react 12 throws when it is read outside a <GTProvider>.
-    initializeI18n(() => {});
+    initializeGT({defaultLocale: 'en', locales: ['en']});
     window.render=()=>createRoot(document.getElementById('root')).render(<GTProvider locale="en"><ToastProvider><ConstructVaultPendingNotification /></ToastProvider></GTProvider>);`,
   loader: 'tsx', resolveDir: root},
   bundle: true, write: false, format: 'iife', platform: 'browser', jsx: 'automatic',
