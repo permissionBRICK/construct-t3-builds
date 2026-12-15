@@ -1,7 +1,31 @@
-import type { ConstructPeerCaResolveResult, EnvironmentId } from "@t3tools/contracts";
+import {
+  type ConstructPeerCaResolveResult,
+  type EnvironmentId,
+  WS_METHODS,
+} from "@t3tools/contracts";
+import type { EnvironmentRegistry } from "@t3tools/client-runtime/connection";
 import type { createPeerLinkEnvironmentAtoms } from "@t3tools/client-runtime/state/peerLinks";
+import { createEnvironmentRpcCommand } from "@t3tools/client-runtime/state/runtime";
 import * as Effect from "effect/Effect";
-import type { AtomRegistry } from "effect/reactivity";
+import type { Atom, AtomRegistry } from "effect/reactivity";
+
+// Guarded RPCs (like `construct.peerCa.trust`, which requires `access:write`) MUST go through
+// `createEnvironmentRpcCommand` so `RpcPermissionGuard` is provided against the live session;
+// calling `requestGuarded` inside `createRuntimeCommand` hits the default-deny guard.
+export function createConstructPeerCaCommands<R, E>(
+  runtime: Atom.AtomRuntime<EnvironmentRegistry.EnvironmentRegistry | R, E>,
+) {
+  return {
+    readLocalCa: createEnvironmentRpcCommand(runtime, {
+      label: "construct-peer-ca:local",
+      tag: WS_METHODS.constructReadLocalCa,
+    }),
+    trustPeerCa: createEnvironmentRpcCommand(runtime, {
+      label: "construct-peer-ca:trust",
+      tag: WS_METHODS.constructTrustPeerCa,
+    }),
+  };
+}
 
 /** Unique `https:` origins in `urls`, preserving order. */
 export function httpsPeerUrls(urls: ReadonlyArray<string>): ReadonlyArray<string> {
@@ -72,6 +96,11 @@ export function ensurePeerCaTrusted(
     const desktopPromise = deps.resolveDesktopPeerCa(urls);
     if (desktopPromise !== null) {
       const resolved = yield* Effect.tryPromise(() => desktopPromise).pipe(
+        Effect.tapError((error) =>
+          Effect.sync(() => {
+            console.warn("[construct-peer-ca] desktopBridge.constructResolvePeerCa failed", error);
+          }),
+        ),
         Effect.orElseSucceed(
           (): ConstructPeerCaResolveResult => ({ status: "unresolved", certificates: [] }),
         ),
