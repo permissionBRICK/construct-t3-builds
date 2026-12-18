@@ -315,8 +315,8 @@
     },
     {
       "path": "apps/desktop/src/updates/DesktopUpdates.ts",
-      "find": "const result = yield* downloadAvailableUpdate(true);",
-      "replace": "const result = constructManaged ? yield* launchConstruct() : yield* downloadAvailableUpdate(true);"
+      "find": "const result = yield* downloadAvailableUpdate(\"explicit\");",
+      "replace": "const result = constructManaged ? yield* launchConstruct() : yield* downloadAvailableUpdate(\"explicit\");"
     },
     {
       "path": "apps/desktop/src/updates/DesktopUpdates.ts",
