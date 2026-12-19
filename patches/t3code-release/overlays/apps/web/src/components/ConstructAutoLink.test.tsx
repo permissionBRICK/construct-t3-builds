@@ -6,6 +6,7 @@ import {
   type ConstructUpdateInfo,
 } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
+import { mSource } from "gt-react";
 import { AsyncResult } from "effect/reactivity";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -43,15 +44,14 @@ vi.mock("~/connection/catalog", () => ({
   environmentCatalog: { stateAtom: (environmentId: string) => ({ connectionOf: environmentId }) },
 }));
 vi.mock("../state/session", () => ({ environmentSession: { sessionStateAtom: () => null } }));
-const ENVIRONMENT_IDS = vi.hoisted(() => ({ atom: "environmentIds" }));
 vi.mock("../state/presentation", () => ({
-  environmentSummaries: { identitiesAtom: null, environmentIdsAtom: ENVIRONMENT_IDS },
+  environmentSummaries: { identitiesAtom: null, environmentIdsAtom: null },
 }));
 vi.mock("../rpc/atomRegistry", () => ({
   appAtomRegistry: {
-    subscribe: (atom: unknown, listener: NonNullable<typeof state.notices>, options?: { immediate?: boolean }) => {
-      // Upstream's second subscription withdraws the notices of removed environments.
-      if (atom === ENVIRONMENT_IDS) return () => {};
+    subscribe: (_atom: unknown, listener: NonNullable<typeof state.notices>, options?: { immediate?: boolean }) => {
+      // Upstream's second subscription (the one that does not ask at once) withdraws notices.
+      if (!options?.immediate) return () => {};
       state.notices = listener;
       if (options?.immediate) listener([]);
       return () => void (state.notices = null);
@@ -76,6 +76,7 @@ vi.mock("./ui/toast", () => ({
 }));
 import { ConstructAutoLink, relinkConstructCredential, resetConstructAuthRelink } from "./ConstructAutoLink";
 import { pairedEntry, withLearnedLanRoute } from "./constructInstances.test-fixtures";
+import type { MessageResolver } from "../i18n/messages";
 import { startPermissionUpdateNotices } from "./PermissionUpdateNotice";
 
 const HAUS: ConstructInstanceInfo = {
@@ -173,7 +174,7 @@ afterEach(async () => {
 async function render() {
   const settled = state.session;
   state.session = { ...settled, waiting: true };
-  stopNotices = startPermissionUpdateNotices({ navigate: vi.fn() } as never);
+  stopNotices = startPermissionUpdateNotices({ navigate: vi.fn() } as never, mSource as MessageResolver);
   await act(async () => {
     root = createRoot(container as never);
     root.render(<ConstructAutoLink />);
