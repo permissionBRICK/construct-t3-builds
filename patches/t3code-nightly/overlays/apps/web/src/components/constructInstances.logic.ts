@@ -1,4 +1,4 @@
-import type { ConstructInstanceInfo, ConstructUpdateInfo } from "@t3tools/contracts";
+import type { ConstructInstanceInfo, ConstructUpdateInfo } from "@t3tools/contracts/ipc";
 
 /**
  * Pairing the remotes T3 is LINKED TO with the Construct VMs this PC manages

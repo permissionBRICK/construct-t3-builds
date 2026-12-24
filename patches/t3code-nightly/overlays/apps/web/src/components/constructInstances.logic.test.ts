@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import type { ConstructInstanceInfo, ConstructUpdateInfo } from "@t3tools/contracts";
+import type { ConstructInstanceInfo, ConstructUpdateInfo } from "@t3tools/contracts/ipc";
 
 import {
   CONSTRUCT_AUTO_LINK_RETRY_MS,

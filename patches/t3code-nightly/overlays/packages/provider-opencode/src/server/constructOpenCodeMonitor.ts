@@ -4,7 +4,7 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
 import type { Part as OpenCodePart } from "@opencode-ai/sdk/v2";
-import type { OrchestrationV2ProviderThread } from "@t3tools/contracts";
+import type { OrchestrationV2ProviderThread } from "@t3tools/contracts/orchestrationV2";
 
 /**
  * Construct: the OpenCode background plugin signals its watchers through

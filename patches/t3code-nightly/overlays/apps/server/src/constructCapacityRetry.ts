@@ -1,12 +1,9 @@
-import {
-  CommandId,
-  MessageId,
-  type OrchestrationV2ProviderFailure,
-  type OrchestrationV2Run,
-  type OrchestrationV2ServerCommand,
-  type RunId,
-  type ThreadId,
-} from "@t3tools/contracts";
+import { CommandId, MessageId, type RunId, type ThreadId } from "@t3tools/contracts/baseSchemas";
+import type {
+  OrchestrationV2ProviderFailure,
+  OrchestrationV2Run,
+  OrchestrationV2ServerCommand,
+} from "@t3tools/contracts/orchestrationV2";
 import { latestRootProviderFailure } from "@t3tools/shared/orchestrationV2ThreadError";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

@@ -3,7 +3,7 @@ import {
   ConstructDiskSpaceError,
   type ConstructDiskSpace,
   type ConstructDiskSpaceState,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/constructDiskSpace";
 import * as Effect from "effect/Effect";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";

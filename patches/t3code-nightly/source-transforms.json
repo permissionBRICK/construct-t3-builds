@@ -115,7 +115,7 @@
     {
       "path": "apps/web/src/components/ChatView.tsx",
       "after": "const activeThreadRef =",
-      "insert": "  const addOmniloopSurface = useStableCallback(() => {\n    if (!activeThreadRef) return;\n    useRightPanelStore.getState().open(activeThreadRef, \"omniloop\");\n  });\n  const constructOmniloop = useConstructOmniloopThread({\n    threadRef: activeThreadRef,\n    turnItems: serverProjection?.turnItems,\n    onOpen: addOmniloopSurface,\n  });\n"
+      "insert": "  const addOmniloopSurface = useStableCallback(() => {\n    if (!activeThreadRef) return;\n    useRightPanelStore.getState().open(activeThreadRef, \"omniloop\");\n  });\n  const constructOmniloop = useConstructOmniloopThread({\n    threadRef: activeThreadRef,\n    turnItems: useQuietThreadProjection(routeThreadDetailRef)?.projection.turnItems,\n    onOpen: addOmniloopSurface,\n  });\n"
     },
     {
       "path": "apps/web/src/components/ChatView.tsx",
@@ -268,7 +268,7 @@
     },
     {
       "path": "apps/desktop/src/updates/DesktopUpdates.ts",
-      "import": "import type {\n  ConstructPairingLinkResult,\n  ConstructT3LinkInfo,\n  ConstructUpdateAction,\n  ConstructUpdateInfo,\n} from \"@t3tools/contracts\";\n"
+      "import": "import type {\n  ConstructPairingLinkResult,\n  ConstructT3LinkInfo,\n  ConstructUpdateAction,\n  ConstructUpdateInfo,\n} from \"@t3tools/contracts/ipc\";\n"
     },
     {
       "path": "apps/desktop/src/updates/DesktopUpdates.ts",
@@ -742,24 +742,29 @@
       "insert": "  /** Construct-patched servers proxy the VM's omniloop dashboard and answer `construct.omniloop*`. */\n  constructOmniloop: Schema.optionalKey(Schema.Boolean),\n"
     },
     {
-      "path": "packages/contracts/src/index.ts",
-      "import": "export * from \"./voiceInput.ts\";\n"
+      "path": "packages/contracts/package.json",
+      "after": "\"exports\": {",
+      "insert": "    \"./voiceInput\": \"./src/voiceInput.ts\",\n"
     },
     {
-      "path": "packages/contracts/src/index.ts",
-      "import": "export * from \"./constructDiskSpace.ts\";\n"
+      "path": "packages/contracts/package.json",
+      "after": "\"exports\": {",
+      "insert": "    \"./constructDiskSpace\": \"./src/constructDiskSpace.ts\",\n"
     },
     {
-      "path": "packages/contracts/src/index.ts",
-      "import": "export * from \"./constructVaultPending.ts\";\n"
+      "path": "packages/contracts/package.json",
+      "after": "\"exports\": {",
+      "insert": "    \"./constructVaultPending\": \"./src/constructVaultPending.ts\",\n"
     },
     {
-      "path": "packages/contracts/src/index.ts",
-      "import": "export * from \"./constructVmUpdate.ts\";\n"
+      "path": "packages/contracts/package.json",
+      "after": "\"exports\": {",
+      "insert": "    \"./constructVmUpdate\": \"./src/constructVmUpdate.ts\",\n"
     },
     {
-      "path": "packages/contracts/src/index.ts",
-      "import": "export * from \"./constructOmniloop.ts\";\n"
+      "path": "packages/contracts/package.json",
+      "after": "\"exports\": {",
+      "insert": "    \"./constructOmniloop\": \"./src/constructOmniloop.ts\",\n"
     },
     {
       "path": "packages/contracts/src/ipc.ts",
@@ -957,7 +962,7 @@
     },
     {
       "path": "apps/desktop/src/ipc/methods/updates.ts",
-      "import": "import { ConstructPairingLinkResultSchema, ConstructT3LinkInfoSchema } from \"@t3tools/contracts\";\n"
+      "import": "import { ConstructPairingLinkResultSchema, ConstructT3LinkInfoSchema } from \"@t3tools/contracts/ipc\";\n"
     },
     {
       "path": "apps/desktop/src/ipc/methods/updates.ts",
@@ -1292,8 +1297,9 @@
     },
     {
       "path": "apps/web/src/speech/useEnvironmentSpeechInput.ts",
-      "after": "const supported =",
-      "insert": "    grant?.destination.kind !== \"claude-code\" &&\n"
+      "scope": "const supported =",
+      "after": "(presentation) =>",
+      "insert": "      grant?.destination.kind !== \"claude-code\" &&\n"
     },
     {
       "path": "apps/web/src/components/settings/VoiceSettingsPanel.tsx",
@@ -1347,7 +1353,7 @@
       "path": "apps/server/src/keybindings.ts",
       "scope": "const LATE_DEFAULT_KEYBINDINGS",
       "after": "}> = [",
-      "insert": "  {\n    id: \"construct:composer.dictation:alt+q\",\n    alongside: { key: \"mod+shift+d\", command: \"composer.dictation\", when: \"!terminalFocus\" },\n    rule: { key: \"alt+q\", command: \"composer.dictation\", when: \"!terminalFocus\" },\n  },\n"
+      "insert": "  {\n    id: \"construct:composer.dictation:alt+q\",\n    match: { key: \"mod+shift+d\", command: \"composer.dictation\", when: \"!terminalFocus\" },\n    add: { key: \"alt+q\", command: \"composer.dictation\", when: \"!terminalFocus\" },\n  },\n"
     },
     {
       "path": "apps/web/src/remoteOpen.ts",
@@ -1369,8 +1375,9 @@
       "insert": "        constructSshTarget: constructSshTarget(get, environmentId, entry),\n"
     },
     {
-      "path": "packages/contracts/src/index.ts",
-      "import": "export * from \"./constructPeerCa.ts\";\n"
+      "path": "packages/contracts/package.json",
+      "after": "\"exports\": {",
+      "insert": "    \"./constructPeerCa\": \"./src/constructPeerCa.ts\",\n"
     },
     {
       "path": "packages/contracts/src/environment.ts",

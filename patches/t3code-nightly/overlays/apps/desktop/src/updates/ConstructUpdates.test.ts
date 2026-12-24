@@ -3,7 +3,7 @@
 import { EventEmitter } from "node:events";
 import type { spawn as nodeSpawn } from "node:child_process";
 import { assert, describe, it } from "@effect/vitest";
-import type { ConstructUpdateInfo, DesktopUpdateState } from "@t3tools/contracts";
+import type { ConstructUpdateInfo, DesktopUpdateState } from "@t3tools/contracts/ipc";
 
 import {
   applyConstructInfoToState,

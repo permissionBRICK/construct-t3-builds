@@ -1,5 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
-import type { OrchestrationV2ServerCommand, OrchestrationV2StoredEvent } from "@t3tools/contracts";
+import type {
+  OrchestrationV2ServerCommand,
+  OrchestrationV2StoredEvent,
+} from "@t3tools/contracts/orchestrationV2";
 import * as Effect from "effect/Effect";
 import { autoApproveConstructRequest, constructAutoApprovalEnabled } from "./constructAutoApproval.ts";
 import { OrchestratorDispatchError } from "./orchestration-v2/Orchestrator.ts";

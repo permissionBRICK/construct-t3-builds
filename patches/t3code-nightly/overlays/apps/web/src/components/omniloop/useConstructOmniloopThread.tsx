@@ -1,5 +1,6 @@
 import type { ThreadStructureTurnItem } from "@t3tools/client-runtime/state/shell";
-import type { ConstructOmniloopWorkflow, EnvironmentId } from "@t3tools/contracts";
+import type { ConstructOmniloopWorkflow } from "@t3tools/contracts/constructOmniloop";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { AsyncResult } from "effect/reactivity";
 import { useEffect, useMemo, useState } from "react";
 

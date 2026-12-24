@@ -1,5 +1,7 @@
 import { connectionRoutes } from "@t3tools/client-runtime/connection";
-import { buildRemoteOpenUrl, EnvironmentId, type ConstructInstanceInfo, type ConstructUpdateInfo } from "@t3tools/contracts";
+import { buildRemoteOpenUrl } from "@t3tools/contracts/editor";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ConstructInstanceInfo, ConstructUpdateInfo } from "@t3tools/contracts/ipc";
 import { describe, expect, it } from "vite-plus/test";
 
 import { pairedEntry, withLearnedLanRoute } from "./components/constructInstances.test-fixtures";
@@ -65,7 +67,7 @@ describe("constructSshTargetFor", () => {
     });
     // No user part: the config block's User applies and the link is the Companion's own.
     expect(editorUrl(entry, info([AGENT, HAUS_VM]))).toBe(
-      "vscode://vscode-remote/ssh-remote+haus-ssh/root/repos/construct",
+      "vscode://vscode-remote/ssh-remote+haus-ssh/root/repos/construct?windowId=_blank",
     );
   });
 
@@ -89,7 +91,7 @@ describe("constructSshTargetFor", () => {
     expect(constructSshTargetFor(String(HAUS), entry, info([AGENT, HAUS_VM]))).toBeNull();
     expect(constructSshTargetFor(String(HAUS), pairedEntry(HAUS, "https://haus-vm.haus.example.net/"), null)).toBeNull();
     expect(editorUrl(entry, info([AGENT, HAUS_VM]))).toBe(
-      "vscode://vscode-remote/ssh-remote+root%40haus-vm.local/root/repos/construct",
+      "vscode://vscode-remote/ssh-remote+root%40haus-vm.local/root/repos/construct?windowId=_blank",
     );
   });
 });

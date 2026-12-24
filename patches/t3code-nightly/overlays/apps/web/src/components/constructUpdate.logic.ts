@@ -2,10 +2,10 @@ import type {
   ConstructEverythingView,
   ConstructUpdateAction,
   ConstructUpdateInfo,
-  ConstructVmUpdate,
   DesktopUpdateActionResult,
   DesktopUpdateState,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/ipc";
+import type { ConstructVmUpdate } from "@t3tools/contracts/constructVmUpdate";
 
 import { planConstructProviderRows, type ConstructLinkedRemote } from "./constructInstances.logic";
 

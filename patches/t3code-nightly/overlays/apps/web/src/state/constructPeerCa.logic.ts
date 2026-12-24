@@ -1,8 +1,6 @@
-import {
-  type ConstructPeerCaResolveResult,
-  type EnvironmentId,
-  WS_METHODS,
-} from "@t3tools/contracts";
+import type { ConstructPeerCaResolveResult } from "@t3tools/contracts/constructPeerCa";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import type { EnvironmentRegistry } from "@t3tools/client-runtime/connection";
 import type { createPeerLinkEnvironmentAtoms } from "@t3tools/client-runtime/state/peerLinks";
 import { createEnvironmentRpcCommand } from "@t3tools/client-runtime/state/runtime";
