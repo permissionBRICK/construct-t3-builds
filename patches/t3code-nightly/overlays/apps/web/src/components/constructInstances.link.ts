@@ -6,7 +6,8 @@ import {
   credentialConnectionId,
   isLearned,
 } from "@t3tools/client-runtime/connection";
-import type { ConstructT3LinkInfo, DesktopBridge, EnvironmentId } from "@t3tools/contracts";
+import type { ConstructT3LinkInfo, DesktopBridge } from "@t3tools/contracts/ipc";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { getPairingTokenFromUrl } from "@t3tools/shared/remote";
 import * as Option from "effect/Option";
 import {

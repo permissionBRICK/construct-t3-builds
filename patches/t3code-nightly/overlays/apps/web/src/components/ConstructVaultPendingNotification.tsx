@@ -4,9 +4,9 @@ import type {
   ConstructVaultDecideResult,
   ConstructVaultDecision,
   ConstructVaultEntryInput,
-  DesktopBridge,
-  EnvironmentId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/constructVaultPending";
+import type { DesktopBridge } from "@t3tools/contracts/ipc";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { AsyncResult } from "effect/reactivity";
 import { KeyRoundIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";

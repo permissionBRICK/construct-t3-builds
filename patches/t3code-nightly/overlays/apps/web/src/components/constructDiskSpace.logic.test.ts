@@ -1,4 +1,5 @@
-import type { ConstructDiskSpace, EnvironmentId } from "@t3tools/contracts";
+import type { ConstructDiskSpace } from "@t3tools/contracts/constructDiskSpace";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

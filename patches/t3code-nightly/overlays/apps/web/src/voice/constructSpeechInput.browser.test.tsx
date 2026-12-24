@@ -2,7 +2,7 @@
 // the Claude session through Construct's speech-input wrapper. Only the voiceInput RPCs,
 // T3's recorder and speech requests, the microphone and the stores are faked; the composer
 // is a plain textarea.
-import { CLAUDE_SPEECH_MODEL_ID } from "@t3tools/contracts";
+import { CLAUDE_SPEECH_MODEL_ID } from "@t3tools/contracts/voiceInput";
 import { DEFAULT_RESOLVED_KEYBINDINGS } from "@t3tools/shared/keybindings";
 import * as Option from "effect/Option";
 import { AsyncResult } from "effect/reactivity";

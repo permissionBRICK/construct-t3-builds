@@ -4,7 +4,7 @@
  * in place of T3's, so its one microphone button, shortcut and send-after-dictation drive both.
  */
 
-import { CLAUDE_SPEECH_MODEL_ID } from "@t3tools/contracts";
+import { CLAUDE_SPEECH_MODEL_ID } from "@t3tools/contracts/voiceInput";
 
 import { useEnvironmentSpeechInput as useT3SpeechInput } from "../speech/useEnvironmentSpeechInput";
 import { useAudioChoice } from "../speech/voiceConsent";

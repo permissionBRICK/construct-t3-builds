@@ -1,5 +1,6 @@
 import type { ConnectionCatalogEntry } from "@t3tools/client-runtime/connection";
-import type { ConstructUpdateInfo, EnvironmentId } from "@t3tools/contracts";
+import type { ConstructUpdateInfo } from "@t3tools/contracts/ipc";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { AsyncResult, type Atom } from "effect/reactivity";
 
 import { constructPairedRouteUrl } from "./components/constructInstances.link";

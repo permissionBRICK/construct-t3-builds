@@ -1,10 +1,7 @@
 import type { ConnectionCatalogEntry } from "@t3tools/client-runtime/connection";
-import {
-  EnvironmentId,
-  sessionHasLegacyPermissions,
-  type ConstructInstanceInfo,
-  type ConstructUpdateInfo,
-} from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { sessionHasLegacyPermissions } from "@t3tools/contracts/auth";
+import type { ConstructInstanceInfo, ConstructUpdateInfo } from "@t3tools/contracts/ipc";
 import * as Cause from "effect/Cause";
 import { mSource } from "gt-react";
 import { AsyncResult } from "effect/reactivity";

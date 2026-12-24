@@ -1,5 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { ConstructInstanceInfo, EnvironmentId } from "@t3tools/contracts";
+import type { ConstructInstanceInfo } from "@t3tools/contracts/ipc";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { AsyncResult } from "effect/reactivity";
 import { ArrowUpCircleIcon, LoaderIcon, RefreshCwIcon, ServerCogIcon } from "lucide-react";
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";

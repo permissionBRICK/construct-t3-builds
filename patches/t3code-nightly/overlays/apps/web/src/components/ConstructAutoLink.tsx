@@ -1,9 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
-import {
-  sessionHasLegacyPermissions,
-  type ConstructInstanceInfo,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+import { sessionHasLegacyPermissions } from "@t3tools/contracts/auth";
+import type { ConstructInstanceInfo } from "@t3tools/contracts/ipc";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Schema from "effect/Schema";
 import { AsyncResult } from "effect/reactivity";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";

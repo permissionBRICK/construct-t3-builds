@@ -20,9 +20,11 @@ import type {
   ConstructEverythingView,
   ConstructInstanceInfo,
   ConstructPairingLinkResult,
+} from "@t3tools/contracts/ipc";
+import type {
   ConstructVaultApproval,
   ConstructVaultDecideResult,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/constructVaultPending";
 import * as NodeFS from "node:fs";
 import * as NodeHttp from "node:http";
 import * as NodePath from "node:path";

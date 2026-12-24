@@ -1,4 +1,4 @@
-import type { ConstructUpdateInfo, DesktopBridge } from "@t3tools/contracts";
+import type { ConstructUpdateInfo, DesktopBridge } from "@t3tools/contracts/ipc";
 
 import { constructConnectedInstanceNames, type ConstructLinkedRemote } from "./constructInstances.logic";
 import {

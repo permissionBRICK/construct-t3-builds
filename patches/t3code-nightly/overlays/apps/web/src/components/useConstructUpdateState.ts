@@ -1,4 +1,5 @@
-import type { ConstructVmUpdate, DesktopUpdateState } from "@t3tools/contracts";
+import type { ConstructVmUpdate } from "@t3tools/contracts/constructVmUpdate";
+import type { DesktopUpdateState } from "@t3tools/contracts/ipc";
 import { AsyncResult } from "effect/reactivity";
 import { useEffect, useMemo, useRef, useState } from "react";
 

@@ -1,12 +1,11 @@
 import { it } from "@effect/vitest";
+import { CLAUDE_SPEECH_MODEL_ID } from "@t3tools/contracts/voiceInput";
+import { DEFAULT_SERVER_SETTINGS, type ServerSettings } from "@t3tools/contracts/settings";
 import {
-  CLAUDE_SPEECH_MODEL_ID,
-  DEFAULT_SERVER_SETTINGS,
   DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
   type EnvironmentSpeechModel,
   type EnvironmentSpeechStatus,
-  type ServerSettings,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/speech";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Scope from "effect/Scope";
