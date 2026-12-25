@@ -599,8 +599,7 @@
     },
     {
       "path": "apps/web/src/components/settings/ProviderSettingsPanel.tsx",
-      "scope": "function ProviderSettingsPanelContent",
-      "before": "</>\n);\n}",
+      "before": "</SettingsPageContainer>",
       "insert": "      {/* Construct-built Desktop apps track Construct + upstream T3 Code here too. Kept\n          outside the environment sections: it describes this PC and its VM, and must stay\n          visible while that VM is offline or not yet connected. */}\n      <ConstructProviderSection />\n"
     },
     {
