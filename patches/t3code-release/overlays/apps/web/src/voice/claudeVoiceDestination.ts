@@ -6,12 +6,10 @@
  */
 
 import type { VoiceInputState } from "@t3tools/client-runtime/voice-input";
-import {
-  CLAUDE_SPEECH_MODEL_ID,
-  type EnvironmentId,
-  type EnvironmentSpeechStatus,
-  type VoiceTranscriptionDestination,
-} from "@t3tools/contracts";
+import { CLAUDE_SPEECH_MODEL_ID } from "@t3tools/contracts/voiceInput";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentSpeechStatus } from "@t3tools/contracts/speech";
+import type { VoiceTranscriptionDestination } from "@t3tools/contracts/settings";
 
 import type { AudioDestination } from "../speech/voiceConsent";
 

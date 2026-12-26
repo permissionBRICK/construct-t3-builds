@@ -1,7 +1,7 @@
 // @effect-diagnostics nodeBuiltinImport:off globalTimers:off globalDate:off - performs bounded
 // TLS handshakes from the Desktop main process against the PC's trusted CAs to extract the
 // non-public root CA certificate of a peer environment the user is linking.
-import type { ConstructPeerCaResolveResult } from "@t3tools/contracts";
+import type { ConstructPeerCaResolveResult } from "@t3tools/contracts/constructPeerCa";
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeNet from "node:net";

@@ -1,4 +1,5 @@
-import { EnvironmentId, type ConstructInstanceInfo } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ConstructInstanceInfo } from "@t3tools/contracts/ipc";
 import { AsyncResult } from "effect/reactivity";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";

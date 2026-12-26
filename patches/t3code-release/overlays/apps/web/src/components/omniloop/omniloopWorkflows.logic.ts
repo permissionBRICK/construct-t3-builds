@@ -1,5 +1,5 @@
 import type { ThreadStructureTurnItem } from "@t3tools/client-runtime/state/shell";
-import type { ConstructOmniloopWorkflow } from "@t3tools/contracts";
+import type { ConstructOmniloopWorkflow } from "@t3tools/contracts/constructOmniloop";
 
 const WORKFLOW_ID = /\bwf_[A-Za-z0-9_-]{6,}\b/g;
 const LIVE_STATUSES: ReadonlySet<ConstructOmniloopWorkflow["status"]> = new Set([

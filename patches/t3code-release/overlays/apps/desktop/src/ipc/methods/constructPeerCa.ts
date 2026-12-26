@@ -1,4 +1,4 @@
-import { ConstructPeerCaResolveResult } from "@t3tools/contracts";
+import { ConstructPeerCaResolveResult } from "@t3tools/contracts/constructPeerCa";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";

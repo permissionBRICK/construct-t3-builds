@@ -4,7 +4,7 @@ import {
   type ConnectionCatalogEntry,
   mergeLearnedRoutes,
 } from "@t3tools/client-runtime/connection";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Option from "effect/Option";
 
 // Saved-connection fixtures for the Construct auto-link tests, built with T3's own route code.

@@ -5,7 +5,7 @@ import {
   VoiceInputError,
   type VoiceInputSource,
   type VoiceInputStreamEvent,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/voiceInput";
 import * as Effect from "effect/Effect";
 import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";

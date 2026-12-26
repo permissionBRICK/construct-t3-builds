@@ -1,4 +1,5 @@
-import type { ConstructOmniloopWorkflow, OrchestrationV2TurnItem } from "@t3tools/contracts";
+import type { ConstructOmniloopWorkflow } from "@t3tools/contracts/constructOmniloop";
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

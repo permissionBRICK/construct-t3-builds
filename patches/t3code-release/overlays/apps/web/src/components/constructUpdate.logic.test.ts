@@ -4,7 +4,7 @@ import type {
   ConstructInstanceInfo,
   DesktopUpdateActionResult,
   DesktopUpdateState,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/ipc";
 
 import {
   constructReprovisionTargets,

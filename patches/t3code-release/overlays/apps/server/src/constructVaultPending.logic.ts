@@ -1,4 +1,7 @@
-import type { ConstructVaultPendingNote, ConstructVaultPendingOp } from "@t3tools/contracts";
+import type {
+  ConstructVaultPendingNote,
+  ConstructVaultPendingOp,
+} from "@t3tools/contracts/constructVaultPending";
 
 /**
  * Validation of the key vault's pending notes. The files are untrusted input: a

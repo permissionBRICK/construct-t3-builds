@@ -1,4 +1,8 @@
-import type { ConstructDiskSpace, ConstructDiskSpaceState, EnvironmentId } from "@t3tools/contracts";
+import type {
+  ConstructDiskSpace,
+  ConstructDiskSpaceState,
+} from "@t3tools/contracts/constructDiskSpace";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 
 export function formatDiskBytes(bytes: number): string {
   const gb = bytes / 1_000_000_000;

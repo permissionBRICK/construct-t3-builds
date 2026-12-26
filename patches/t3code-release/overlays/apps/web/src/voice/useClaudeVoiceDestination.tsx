@@ -9,7 +9,9 @@ import {
   getEnvironmentSpeechStatus,
   selectEnvironmentSpeechModel,
 } from "@t3tools/client-runtime/voice-input";
-import { CLAUDE_SPEECH_MODEL_ID, ProviderDriverKind, type EnvironmentId } from "@t3tools/contracts";
+import { CLAUDE_SPEECH_MODEL_ID } from "@t3tools/contracts/voiceInput";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Option from "effect/Option";
 import { useEffect, type ReactNode } from "react";
 

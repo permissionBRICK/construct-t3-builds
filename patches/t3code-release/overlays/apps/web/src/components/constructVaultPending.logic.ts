@@ -5,7 +5,7 @@ import type {
   ConstructVaultDecision,
   ConstructVaultPending,
   ConstructVaultPendingNote,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/constructVaultPending";
 
 /** At most this many requests are listed; the rest are counted ("and 2 more"). */
 export const VAULT_BANNER_VISIBLE_REQUESTS = 3;

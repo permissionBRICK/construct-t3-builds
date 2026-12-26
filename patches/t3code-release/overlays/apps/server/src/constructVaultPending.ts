@@ -1,5 +1,8 @@
 // @effect-diagnostics nodeBuiltinImport:off - reads the key vault's pending notes on this VM.
-import type { ConstructVaultPending, ConstructVaultPendingNote } from "@t3tools/contracts";
+import type {
+  ConstructVaultPending,
+  ConstructVaultPendingNote,
+} from "@t3tools/contracts/constructVaultPending";
 import * as Effect from "effect/Effect";
 import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
