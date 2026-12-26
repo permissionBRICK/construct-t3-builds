@@ -1,10 +1,10 @@
 // @effect-diagnostics nodeBuiltinImport:off - policy belongs to the executing VM.
 import * as NodeFS from "node:fs";
-import {
-  CommandId,
-  type OrchestrationV2ServerCommand,
-  type OrchestrationV2StoredEvent,
-} from "@t3tools/contracts";
+import { CommandId } from "@t3tools/contracts/baseSchemas";
+import type {
+  OrchestrationV2ServerCommand,
+  OrchestrationV2StoredEvent,
+} from "@t3tools/contracts/orchestrationV2";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";

@@ -4,12 +4,12 @@
  * Claude's voice service through this machine's Claude Code sign-in.
  */
 
+import { CLAUDE_SPEECH_MODEL_ID } from "@t3tools/contracts/voiceInput";
 import {
-  CLAUDE_SPEECH_MODEL_ID,
   SPEECH_STREAM_MAX_CHUNK_BYTES,
   type EnvironmentSpeechModel,
   type EnvironmentSpeechStatus,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/speech";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

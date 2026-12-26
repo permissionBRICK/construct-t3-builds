@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { AsyncResult } from "effect/reactivity";
 import { useEffect, useState } from "react";
 

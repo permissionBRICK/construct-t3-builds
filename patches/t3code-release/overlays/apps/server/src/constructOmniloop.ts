@@ -6,7 +6,7 @@ import {
   type ConstructOmniloopTicket,
   type ConstructOmniloopWorkflow,
   type ConstructOmniloopWorkflowStatus,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/constructOmniloop";
 import * as Effect from "effect/Effect";
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";

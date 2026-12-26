@@ -1,5 +1,7 @@
 import { connectionRoutes } from "@t3tools/client-runtime/connection";
-import { buildRemoteOpenUrl, EnvironmentId, type ConstructInstanceInfo, type ConstructUpdateInfo } from "@t3tools/contracts";
+import { buildRemoteOpenUrl } from "@t3tools/contracts/editor";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ConstructInstanceInfo, ConstructUpdateInfo } from "@t3tools/contracts/ipc";
 import { describe, expect, it } from "vite-plus/test";
 
 import { pairedEntry, withLearnedLanRoute } from "./components/constructInstances.test-fixtures";

@@ -1,4 +1,4 @@
-import { VoiceInputError } from "@t3tools/contracts";
+import { VoiceInputError } from "@t3tools/contracts/voiceInput";
 import * as Cause from "effect/Cause";
 import { describe, expect, it } from "vite-plus/test";
 

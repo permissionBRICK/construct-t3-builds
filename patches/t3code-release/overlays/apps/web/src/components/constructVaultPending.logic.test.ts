@@ -1,4 +1,7 @@
-import type { ConstructVaultApproval, ConstructVaultPendingNote } from "@t3tools/contracts";
+import type {
+  ConstructVaultApproval,
+  ConstructVaultPendingNote,
+} from "@t3tools/contracts/constructVaultPending";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

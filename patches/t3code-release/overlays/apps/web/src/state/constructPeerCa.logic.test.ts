@@ -2,11 +2,9 @@ import {
   AuthAccessReadScope,
   AuthAccessWriteScope,
   type AuthSessionState,
-  EnvironmentId,
-  ThreadId,
-  TurnItemId,
-  WS_METHODS,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/auth";
+import { EnvironmentId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import {
   AVAILABLE_CONNECTION_STATE,
   BearerConnectionTarget,

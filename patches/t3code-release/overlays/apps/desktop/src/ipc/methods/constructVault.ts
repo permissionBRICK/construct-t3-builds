@@ -2,7 +2,7 @@ import {
   ConstructVaultApprovalsResult,
   ConstructVaultDecideResult,
   ConstructVaultEntryInput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/constructVaultPending";
 import * as Electron from "electron";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";

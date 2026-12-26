@@ -16,7 +16,7 @@ import type {
   ConstructVaultApprovalDetails,
   ConstructVaultApprovalsResult,
   ConstructVaultDecideResult,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/constructVaultPending";
 import * as NodeFS from "node:fs";
 import * as NodeHttp from "node:http";
 import * as NodePath from "node:path";

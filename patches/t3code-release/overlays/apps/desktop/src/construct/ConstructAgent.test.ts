@@ -4,7 +4,7 @@ import { afterAll, assert, beforeAll, beforeEach, describe, it } from "@effect/v
 import * as NodeHttp from "node:http";
 import type * as NodeNet from "node:net";
 
-import type { ConstructUpdateInfo } from "@t3tools/contracts";
+import type { ConstructUpdateInfo } from "@t3tools/contracts/ipc";
 
 import { checkConstructUpdates, launchConstructAgentUpdate, type ConstructFileSystem } from "../updates/ConstructUpdates.ts";
 import {

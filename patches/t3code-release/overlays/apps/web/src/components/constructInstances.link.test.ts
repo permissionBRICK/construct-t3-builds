@@ -1,6 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { BearerConnectionProfile } from "@t3tools/client-runtime/connection";
-import { EnvironmentId, type ConstructT3LinkInfo } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ConstructT3LinkInfo } from "@t3tools/contracts/ipc";
 import * as Cause from "effect/Cause";
 import * as Option from "effect/Option";
 import { AsyncResult } from "effect/reactivity";

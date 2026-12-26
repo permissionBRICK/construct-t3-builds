@@ -6,7 +6,7 @@
 // both calls are fixed argv, run without a shell, with a deadline and a small output limit.
 // A missing command, a non-zero exit or output that is not the expected JSON means "nothing
 // to show". The update itself reprovisions this VM, which restarts this server; T3 resumes.
-import type { ConstructVmUpdate, ConstructVmUpdateRun } from "@t3tools/contracts";
+import type { ConstructVmUpdate, ConstructVmUpdateRun } from "@t3tools/contracts/constructVmUpdate";
 import * as Effect from "effect/Effect";
 import * as NodeChildProcess from "node:child_process";
 

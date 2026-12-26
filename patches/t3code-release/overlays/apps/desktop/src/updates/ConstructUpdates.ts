@@ -40,7 +40,7 @@ import type {
   ConstructUpdateInfo,
   DesktopUpdateChannel,
   DesktopUpdateState,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/ipc";
 import { compareSemverVersions, parseSemver } from "@t3tools/shared/semver";
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
