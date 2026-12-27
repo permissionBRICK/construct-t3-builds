@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import {
   createVoiceAudioSource,
   FIRST_CLIENT_CHUNK_TIMEOUT_MS,
+  MAX_RECORDING_MS,
   NO_CLIENT_AUDIO_MESSAGE,
   routeVoiceAudio,
   VoiceSession,
@@ -267,6 +268,35 @@ describe("voice sessions across client disconnects", () => {
       }
       expect(callbacks.error).not.toHaveBeenCalled();
       expect(callbacks.complete).not.toHaveBeenCalled();
+    } finally {
+      session.abort();
+      vi.useRealTimers();
+    }
+  });
+  it("allows recordings past five minutes and stops with recording-limit at 15 minutes", () => {
+    expect(MAX_RECORDING_MS).toBe(15 * 60_000);
+    const { session, callbacks, socket } = sessionFixture();
+    try {
+      const stepMs = 30_000;
+      const steps = MAX_RECORDING_MS / stepMs - 1;
+      for (let i = 0; i < steps; i++) {
+        vi.advanceTimersByTime(stepMs);
+        session.pushAudio(new Uint8Array([1, 2]), i * 2);
+      }
+      vi.advanceTimersByTime(stepMs - 1);
+      expect(callbacks.error).not.toHaveBeenCalled();
+      expect(callbacks.complete).not.toHaveBeenCalled();
+      expect(callbacks.event).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: "stopped" }),
+      );
+      vi.advanceTimersByTime(1);
+      socket.emit("close", 1000);
+      expect(callbacks.error).not.toHaveBeenCalled();
+      expect(callbacks.event).toHaveBeenLastCalledWith({
+        type: "stopped",
+        reason: "recording-limit",
+      });
+      expect(callbacks.complete).toHaveBeenCalledTimes(1);
     } finally {
       session.abort();
       vi.useRealTimers();

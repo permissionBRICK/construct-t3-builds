@@ -352,7 +352,7 @@ export function useConstructVoiceInput(
                   title: "Voice input stopped",
                   description:
                     event.reason === "recording-limit"
-                      ? "The five-minute recording limit was reached."
+                      ? "The 15-minute recording limit was reached."
                       : "Another recording was started.",
                 });
               }
