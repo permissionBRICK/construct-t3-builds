@@ -480,3 +480,20 @@ it("cancels with Escape, keeping the text already written and sending nothing", 
   expect(draft()).toBe("hello world kept");
   expect(sends).toEqual([]);
 });
+
+it("reports the 15-minute recording limit when the server stops on recording-limit", async () => {
+  using _device = freshDevice();
+  await using _screen = await render(<Composer />);
+  placeCursor(11);
+  await startLive();
+  rpc.emit({ type: "transcript", text: "long dictation" });
+  await expect.poll(draft).toBe("hello world long dictation");
+  rpc.emit({ type: "stopped", reason: "recording-limit" });
+  rpc.endStream();
+  await phase("idle");
+  expect(rpc.toasts).toContainEqual({
+    type: "info",
+    title: "Voice input stopped",
+    description: "The 15-minute recording limit was reached.",
+  });
+});
