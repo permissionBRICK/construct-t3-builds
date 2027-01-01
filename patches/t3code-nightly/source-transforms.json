@@ -115,7 +115,7 @@
     {
       "path": "apps/web/src/components/ChatView.tsx",
       "after": "const activeThreadRef =",
-      "insert": "  const addOmniloopSurface = useStableCallback(() => {\n    if (!activeThreadRef) return;\n    useRightPanelStore.getState().open(activeThreadRef, \"omniloop\");\n  });\n  const constructOmniloop = useConstructOmniloopThread({\n    threadRef: activeThreadRef,\n    turnItems: useQuietThreadProjection(routeThreadDetailRef)?.projection.turnItems,\n    onOpen: addOmniloopSurface,\n  });\n"
+      "insert": "  const addOmniloopSurface = useStableCallback(() => {\n    if (!activeThreadRef) return;\n    useRightPanelStore.getState().open(activeThreadRef, \"omniloop\");\n  });\n  const constructOmniloop = useConstructOmniloopThread({\n    threadRef: activeThreadRef,\n    threadDetailRef: routeThreadDetailRef,\n    onOpen: addOmniloopSurface,\n  });\n"
     },
     {
       "path": "apps/web/src/components/ChatView.tsx",
@@ -315,8 +315,8 @@
     },
     {
       "path": "apps/desktop/src/updates/DesktopUpdates.ts",
-      "find": "const result = yield* downloadAvailableUpdate(\"explicit\");",
-      "replace": "const result = constructManaged ? yield* launchConstruct() : yield* downloadAvailableUpdate(\"explicit\");"
+      "find": "yield* downloadAvailableUpdate(\"explicit\", undefined, accepts)",
+      "replace": "constructManaged ? yield* launchConstruct() : yield* downloadAvailableUpdate(\"explicit\", undefined, accepts)"
     },
     {
       "path": "apps/desktop/src/updates/DesktopUpdates.ts",
@@ -984,7 +984,7 @@
     },
     {
       "path": "apps/desktop/src/updates/DesktopUpdates.ts",
-      "after": ") => Effect.Effect<DesktopUpdateActionResult>;",
+      "after": "readonly download:",
       "insert": "    /** Construct-managed builds: mint a T3 pairing link for ONE named instance (auto-link,\n     *  plan section 4.12). Optional for the same reason as reprovisionConstructInstance. */\n    readonly linkConstructInstance?: (name: string) => Effect.Effect<ConstructPairingLinkResult>;\n    /** ...and record what the renderer did with it. True when the marker was written. */\n    readonly recordConstructInstanceT3Link?: (\n      name: string,\n      link: ConstructT3LinkInfo,\n    ) => Effect.Effect<boolean>;\n"
     },
     {

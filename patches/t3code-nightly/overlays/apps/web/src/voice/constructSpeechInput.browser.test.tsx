@@ -214,7 +214,6 @@ function Composer() {
     speech,
     disabled: false,
     terminalOpen: false,
-    modelPickerOpen: false,
   });
   const submit = () => {
     if (speech.blocksSubmission) speech.submitAfterDictation(() => sends.push(promptRef.current));
