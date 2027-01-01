@@ -1,12 +1,13 @@
-import type { ThreadStructureTurnItem } from "@t3tools/client-runtime/state/shell";
+import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
 import type { ConstructOmniloopWorkflow } from "@t3tools/contracts/constructOmniloop";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { AsyncResult } from "effect/reactivity";
 import { useEffect, useMemo, useState } from "react";
 
 import { cn } from "../../lib/utils";
 import { readConstructOmniloopWorkflows } from "../../state/constructOmniloop";
-import { useServerConfigs } from "../../state/entities";
+import { useServerConfigs, useThreadStructureValue } from "../../state/entities";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { Button } from "../ui/button";
 import type { ComposerBannerStackItem } from "../chat/ComposerBannerStack";
@@ -19,6 +20,11 @@ import {
 
 const WORKFLOW_POLL_MS = 15_000;
 const EMPTY_WORKFLOWS: ReadonlyArray<ConstructOmniloopWorkflow> = [];
+const EMPTY_WORKFLOW_IDS: ReadonlyArray<string> = [];
+// Module-level, so the selection keeps its identity; the ids are compared by value, so a
+// tool call's start or finish that adds no omniloop id does not render the chat screen.
+const selectOmniloopWorkflowIds = (structure: ThreadStructure | null) =>
+  structure === null ? EMPTY_WORKFLOW_IDS : extractOmniloopWorkflowIds(structure.turnItems);
 
 export interface ConstructOmniloopThreadState {
   /** The thread's VM runs omniloop right now: the right panel offers the surface. */
@@ -38,19 +44,20 @@ export interface ConstructOmniloopThreadState {
  */
 export function useConstructOmniloopThread(options: {
   readonly threadRef: { readonly environmentId: EnvironmentId; readonly threadId: string } | null;
-  readonly turnItems: ReadonlyArray<ThreadStructureTurnItem> | undefined;
+  /** The thread whose structure holds the omniloop tool calls. */
+  readonly threadDetailRef: ScopedThreadRef | null;
   readonly onOpen: (workflowId: string | null) => void;
 }): ConstructOmniloopThreadState {
-  const { threadRef, turnItems, onOpen } = options;
+  const { threadRef, threadDetailRef, onOpen } = options;
   const environmentId = threadRef?.environmentId ?? null;
   const serverConfigs = useServerConfigs();
   const capable =
     environmentId !== null &&
     serverConfigs.get(environmentId)?.environment.capabilities.constructOmniloop === true;
   const available = useConstructOmniloopAvailable(environmentId);
-  const workflowIds = useMemo(
-    () => (capable && turnItems !== undefined ? extractOmniloopWorkflowIds(turnItems) : []),
-    [capable, turnItems],
+  const workflowIds = useThreadStructureValue(
+    capable ? threadDetailRef : null,
+    selectOmniloopWorkflowIds,
   );
   const idsKey = workflowIds.join(",");
   const readWorkflows = useAtomCommand(readConstructOmniloopWorkflows, {
